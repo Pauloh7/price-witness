@@ -106,8 +106,8 @@ cartão que vinha de um lugar só.
 O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado e visita as 15 lojas do radar uma vez por dia
 num servidor do GitHub, guarda o histórico como texto SQL no branch
 [`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A rodada termina em vermelho quando uma
-loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim. Todo número e toda frase sobre
-os preços na página são calculados do histórico, inclusive o título.
+loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim. Ela também abre uma issue, uma
+por vez. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
 
 ## Uso
 
@@ -151,7 +151,12 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
 - Quando a KaBuM! oferece um pagamento único no cartão, a página mostra um terceiro preço; o preço no cartão fica vazio.
 - A Dafiti serve dois layouts de página, e só um é lido; o outro sai como `layout_changed`. Numa rodada anterior, 11 dos
   18 endereços sorteados do sitemap dela responderam 404.
-- Produto vendido só em loja física (`InStoreOnly`) sai como `layout_changed`.
+- Só o vendedor escolhido pela loja é gravado. Em 23/12/2026, 4 dos 96 produtos acompanhados vendidos por parceiros na
+  Panvel listavam outro vendedor, com nome e sem preço (`sellers` nos dados internos). Nenhum dos 23 produtos da Época
+  e 22 da Decathlon conferidos tinha dois vendedores com estoque.
+- Dois produtos cujas páginas nunca puderam ser lidas, um da KaBuM! e um da Decathlon, foram trocados em 23/12/2026.
+- Dois remédios controlados da Panvel saem como `layout_changed`: os dados internos dizem `InStoreOnly`, mas a página
+  mostra preço e botão de compra. A página não diz qual está certo, então nada é gravado.
 - O `robots.txt` é respeitado, e loja cujo `robots.txt` não pode ser lido não é coletada.
 
 ## Licença

@@ -103,8 +103,8 @@ price that came from one place only.
 [`daily.yml`](.github/workflows/daily.yml) reads every followed product and visits the 15 stores of the radar once a day
 on a GitHub runner, saves the history as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data)
 branch, and publishes the page. The run ends red when a store reads less than 80% of its products, and what was read is
-still saved and published. Every number and sentence about the prices on the page is computed from the history,
-including the headline.
+still saved and published. It also opens an issue, one at a time. Every number and sentence about the prices on the page
+is computed from the history, including the headline.
 
 ## Usage
 
@@ -148,7 +148,12 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
 - When KaBuM! offers a single card payment, the page shows a third price; the card price is then left empty.
 - Dafiti serves two page layouts, and only one is read; the other is reported as `layout_changed`. In an earlier run,
   11 of the 18 addresses drawn from its sitemap answered 404.
-- A product sold only in physical stores (`InStoreOnly`) is reported as `layout_changed`.
+- Only the seller chosen by the store is recorded. On 2026-12-23, 4 of the 96 followed products sold by partners at
+  Panvel listed another seller, by name and without a price (`sellers` in the page state). None of the 23 Época and 22
+  Decathlon products checked had two sellers with stock.
+- Two products whose pages never could be read, one at KaBuM! and one at Decathlon, were replaced on 2026-12-23.
+- Two controlled medicines at Panvel are reported as `layout_changed`: the page state says `InStoreOnly`, while the page
+  shows a price and a button to buy. The page does not say which one is right, so nothing is recorded.
 - `robots.txt` is respected, and a store whose `robots.txt` cannot be read is not collected.
 
 ## License

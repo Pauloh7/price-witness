@@ -42,9 +42,9 @@ PROTECTIONS = {
     "cloudflare": "Cloudflare",
 }
 RADAR = """<h2>Which protection answers?</h2>
-<p>One visit a day to the front page of each of these stores, from a GitHub server, with a client that says it is a
-program. The status is not enough to tell: a challenge can come with status 200. A protection is identified, never
-bypassed. The same store may answer in another way on another visit.
+<p>At least one visit a day to the front page of each of these stores, from a GitHub server, with a client that says
+it is a program. The status is not enough to tell: a challenge can come with status 200. A protection is identified,
+never bypassed. The same store may answer in another way on another visit.
 <span class="drop">In the last column: green is a normal page, amber a challenge, red a refusal.</span></p>
 """
 SOURCE = "https://github.com/Pauloh7/price-witness"
@@ -226,6 +226,10 @@ def _answer(row: sqlite3.Row) -> tuple[str, str]:
     return row["verdict"].replace("_", " ").capitalize(), "none"
 
 
+def _when(visit: sqlite3.Row) -> str:
+    return f"{_day(visit['day'])} at {visit['time']}"
+
+
 def _radar(visits: list[sqlite3.Row]) -> str:
     by_site: dict[str, list[sqlite3.Row]] = defaultdict(list)
     for row in visits:
@@ -241,11 +245,10 @@ def _radar(visits: list[sqlite3.Row]) -> str:
         note = ""
         if before and _answer(before)[0] != text:
             changed += 1
-            note = f"<small>Before, on {_day(before['day'])}: {escape(_answer(before)[0])}</small>"
+            note = f"<small>Before, on {_when(before)}: {escape(_answer(before)[0])}</small>"
         present = [PROTECTIONS.get(p, p) for p in last["present"].split(", ") if p and p != last["protection"]]
         cells = "".join(
-            f'<i class="{_answer(v)[1]}" title="{_day(v["day"])}: {escape(_answer(v)[0])}"></i>'
-            for v in seen[-MAX_DAYS:]
+            f'<i class="{_answer(v)[1]}" title="{_when(v)}: {escape(_answer(v)[0])}"></i>' for v in seen[-MAX_DAYS:]
         )
         rows.append(
             f"<tr><td>{escape(SITES[site])}</td><td>{escape(text)}{note}</td>"
@@ -253,9 +256,9 @@ def _radar(visits: list[sqlite3.Row]) -> str:
             f'<td class="drop">{escape(", ".join(present)) or "none seen"}</td>'
             f'<td class="drop"><div class="days">{cells}</div></td></tr>'
         )
-    several = len({row["day"] for row in visits}) > 1
+    several = any(len(seen) > 1 for seen in by_site.values())
     news = f" {changed or 'None'} changed since the visit before." if several else ""
-    head = [("Store", ""), ("Answer", ""), ("Status", "n"), ("Also present", "drop"), ("Each day", "drop")]
+    head = [("Store", ""), ("Answer", ""), ("Status", "n"), ("Also present", "drop"), ("Each visit", "drop")]
     return (
         f"<p>{refused} of {len(latest)} stores refused or challenged a plain HTTP client on {_day(today)}.{news}</p>"
         + _table(head, rows)

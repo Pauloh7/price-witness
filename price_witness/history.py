@@ -63,9 +63,9 @@ ORDER BY day DESC, store, name
 """
 
 VISITS = """
-SELECT DATE(seen_at, '-3 hours') AS day, site, url, verdict, http_status, protection, present FROM visit
-WHERE id IN (SELECT MAX(id) FROM visit GROUP BY site, DATE(seen_at, '-3 hours'))
-ORDER BY day, site
+SELECT DATE(seen_at, '-3 hours') AS day, STRFTIME('%H:%M', seen_at, '-3 hours') AS time,
+    site, url, verdict, http_status, protection, present FROM visit
+ORDER BY id
 """
 
 
@@ -147,14 +147,15 @@ class History:
             )
 
     def visits(self) -> list[sqlite3.Row]:
-        """The last visit of each day to each site of the radar."""
+        """Every visit to the sites of the radar, oldest first. Two visits on one day may get different answers."""
         return self.db.execute(VISITS).fetchall()
 
     def summary(self) -> list[sqlite3.Row]:
-        """The latest reading of each address, counted by store, verdict and protection."""
+        """The latest reading of each followed address, counted by store, verdict and protection."""
         return self.db.execute(
             "SELECT store, verdict, protection, COUNT(*) AS pages FROM reading"
             " WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
+            " AND (store, url) IN (SELECT store, url FROM product)"
             " GROUP BY store, verdict, protection ORDER BY store, pages DESC"
         ).fetchall()
 

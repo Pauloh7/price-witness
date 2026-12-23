@@ -15,6 +15,36 @@ NAMES = {
     "decathlon": "Decathlon",
     "carrefour": "Carrefour",
 }
+SITES = {
+    "adidas": "Adidas",
+    "carrefour": "Carrefour",
+    "casasbahia": "Casas Bahia",
+    "chewy": "Chewy",
+    "etsy": "Etsy",
+    "leroymerlin": "Leroy Merlin",
+    "magalu": "Magazine Luiza",
+    "netshoes": "Netshoes",
+    "nike": "Nike",
+    "pichau": "Pichau",
+    "stockx": "StockX",
+    "terabyte": "Terabyte",
+    "walmart": "Walmart",
+    "wayfair": "Wayfair",
+    "zara": "Zara",
+}
+PROTECTIONS = {
+    "datadome": "DataDome",
+    "human (perimeterx)": "HUMAN (PerimeterX)",
+    "kasada": "Kasada",
+    "akamai bot manager": "Akamai",
+    "cloudflare": "Cloudflare",
+}
+RADAR = """<h2>Which protection answers?</h2>
+<p>One visit a day to the front page of each of these stores, from a GitHub server, with a client that says it is a
+program. The status is not enough to tell: a challenge can come with status 200. A protection is identified, never
+bypassed. From another network, the same store may answer in another way.
+<span class="drop">In the last column: green is a normal page, amber a challenge, red a refusal.</span></p>
+"""
 SOURCE = "https://github.com/Pauloh7/price-witness"
 MAX_DAYS = 30
 MAX_CHANGES = 40
@@ -45,6 +75,7 @@ a{color:inherit;text-underline-offset:3px}
 .days{display:flex;gap:2px}
 .days i{width:12px;height:20px;border-radius:2px;background:var(--bar)}
 .days .mid{background:var(--mid);height:14px;align-self:end}.days .bad{background:var(--bad);height:7px;align-self:end}
+.days .none{background:var(--line);height:7px;align-self:end}
 small{font-size:13px;color:var(--soft);display:block}
 @media(max-width:640px){.drop{display:none}table{font-size:14px}
 .pairs thead{display:none}.pairs tr{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:10px 0;
@@ -169,6 +200,54 @@ def _health(days: list[sqlite3.Row], history: History) -> str:
     return _table([("Store", ""), ("Products read", "n"), ("Not read", ""), ("Each day", "drop")], rows)
 
 
+def _answer(row: sqlite3.Row) -> tuple[str, str]:
+    """What to call the answer, and its colour in the strip of days."""
+    by = PROTECTIONS.get(row["protection"], row["protection"])
+    if row["verdict"] == "ok":
+        return "Normal page", ""
+    if row["verdict"] == "challenge":
+        return f"Challenge by {by}", "mid"
+    if row["verdict"] == "blocked":
+        return f"Refused, by {by}" if by else "Refused, protection not identified", "bad"
+    return row["verdict"].replace("_", " ").capitalize(), "none"
+
+
+def _radar(visits: list[sqlite3.Row]) -> str:
+    by_site: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for row in visits:
+        by_site[row["site"]].append(row)
+    today = visits[-1]["day"]
+    latest = [rows[-1] for rows in by_site.values() if rows[-1]["day"] == today]
+    refused = sum(row["verdict"] in ("blocked", "challenge") for row in latest)
+    changed, rows = 0, []
+    order = {"challenge": 0, "blocked": 1, "ok": 2}
+    for site, seen in sorted(by_site.items(), key=lambda x: (order.get(x[1][-1]["verdict"], 3), SITES[x[0]])):
+        last, before = seen[-1], seen[-2] if len(seen) > 1 else None
+        text, _ = _answer(last)
+        note = ""
+        if before and _answer(before)[0] != text:
+            changed += 1
+            note = f"<small>Before, on {_day(before['day'])}: {escape(_answer(before)[0])}</small>"
+        present = [PROTECTIONS.get(p, p) for p in last["present"].split(", ") if p and p != last["protection"]]
+        cells = "".join(
+            f'<i class="{_answer(v)[1]}" title="{_day(v["day"])}: {escape(_answer(v)[0])}"></i>'
+            for v in seen[-MAX_DAYS:]
+        )
+        rows.append(
+            f"<tr><td>{escape(SITES[site])}</td><td>{escape(text)}{note}</td>"
+            f'<td class="n">{last["http_status"] or "none"}</td>'
+            f'<td class="drop">{escape(", ".join(present)) or "none seen"}</td>'
+            f'<td class="drop"><div class="days">{cells}</div></td></tr>'
+        )
+    several = len({row["day"] for row in visits}) > 1
+    news = f" {changed or 'None'} changed since the visit before." if several else ""
+    head = [("Store", ""), ("Answer", ""), ("Status", "n"), ("Also present", "drop"), ("Each day", "drop")]
+    return (
+        f"<p>{refused} of {len(latest)} stores refused or challenged a plain HTTP client on {_day(today)}.{news}</p>"
+        + _table(head, rows)
+    )
+
+
 def _headline(pairs: list[Pair]) -> str:
     if not pairs:
         return "What five Brazilian stores charge, checked twice"
@@ -186,6 +265,8 @@ def render(history: History) -> str:
     read, followed = sum(r["ok"] for r in latest), sum(r["followed"] for r in latest)
     number_of_days = len({row["day"] for row in days})
     title = escape(_headline(pairs))
+    visits = history.visits()
+    radar = f"{RADAR}{_radar(visits)}\n" if visits else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -217,7 +298,7 @@ it. Shipping is not included. These products are a sample, not the stores' catal
 <p>A page that was refused, or whose parts disagree, is counted here. It is never recorded as sold out.
 <span class="drop">In the last column, a lower bar is a day with fewer products read.</span></p>
 {_health(days, history)}
-</main>
+{radar}</main>
 <footer>Independent project, not affiliated with any of these stores. Prices are a record of the day shown and may have
 changed; the store's own page is what counts. <a href="{SOURCE}">Code and method</a>.</footer>
 </body>

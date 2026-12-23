@@ -60,7 +60,13 @@ The status code is not enough. This is what 15 stores answered to a plain HTTP c
 | Refusal, protection not identified (403) | Pichau |
 | Normal page, protection present | Walmart (HUMAN and Akamai), Casas Bahia, Netshoes (Akamai) |
 
-So `diagnose.py` keeps two facts apart: a protection is *present* when its cookie or script comes with a normal page,
+**The answer depends on where the question comes from.** Later that day the same client visited the 15 stores from a
+home connection in Brazil and, at about the same time, from a GitHub server. Three answers differed: Terabyte challenged
+the home connection and opened for GitHub, Wayfair did the opposite, and Pichau refused both, but only GitHub got a
+Cloudflare challenge. So [the page](https://pauloh7.github.io/price-witness/) repeats the visit once a day, always from
+GitHub, and shows what changed. A store that refuses its `robots.txt` is not asked for anything else.
+
+`diagnose.py` keeps two facts apart: a protection is *present* when its cookie or script comes with a normal page,
 and it *acted* when the page is its own. Ten of these responses, cut down, are in the tests.
 
 The project identifies protections; it does not get around them. A store that refuses twice in a row is left alone
@@ -82,10 +88,11 @@ price that came from one place only.
 
 ## Every day
 
-[`daily.yml`](.github/workflows/daily.yml) reads every followed product once a day on a GitHub runner, saves the history
-as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data) branch, and publishes the page. The run
-ends red when a store reads less than 80% of its products, and what was read is still saved and published. Every number
-and sentence about the prices on the page is computed from the history, including the headline.
+[`daily.yml`](.github/workflows/daily.yml) reads every followed product and visits the 15 stores of the radar once a day
+on a GitHub runner, saves the history as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data)
+branch, and publishes the page. The run ends red when a store reads less than 80% of its products, and what was read is
+still saved and published. Every number and sentence about the prices on the page is computed from the history,
+including the headline.
 
 ## Usage
 
@@ -98,6 +105,7 @@ price-witness track kabum dafiti --count 20      # random products from the site
 price-witness pairs panvel epoca --count 30      # products that look the same in two stores
 price-witness collect                            # read all of them once; run it again to build the history
 price-witness report
+price-witness radar                              # see which protection answers in 15 stores
 price-witness page site                          # write the public page to site/index.html
 ```
 

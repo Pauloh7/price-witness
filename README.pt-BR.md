@@ -61,7 +61,13 @@ O código de status não basta. Isto é o que 15 lojas responderam a um cliente 
 | Recusa, proteção não identificada (403) | Pichau |
 | Página normal, proteção presente | Walmart (HUMAN e Akamai), Casas Bahia, Netshoes (Akamai) |
 
-Por isso o `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página
+**A resposta depende de onde vem a pergunta.** Mais tarde, no mesmo dia, o mesmo cliente visitou as 15 lojas de uma
+conexão residencial no Brasil e, quase na mesma hora, de um servidor do GitHub. Três respostas foram diferentes: a
+Terabyte desafiou a conexão residencial e abriu para o GitHub, a Wayfair fez o contrário, e a Pichau recusou as duas,
+mas só o GitHub recebeu um desafio da Cloudflare. Por isso [a página](https://pauloh7.github.io/price-witness/) repete a
+visita uma vez por dia, sempre do GitHub, e mostra o que mudou. À loja que recusa o `robots.txt` não se pede mais nada.
+
+O `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página
 normal, e *agiu* quando a página é dela. Dez dessas respostas, reduzidas, estão nos testes.
 
 O projeto identifica as proteções, não as contorna. Uma loja que recusa duas vezes seguidas é deixada em paz até a
@@ -83,10 +89,11 @@ cartão que vinha de um lugar só.
 
 ## Todo dia
 
-O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado uma vez por dia num servidor do GitHub, guarda o
-histórico como texto SQL no branch [`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A
-rodada termina em vermelho quando uma loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo
-assim. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
+O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado e visita as 15 lojas do radar uma vez por dia
+num servidor do GitHub, guarda o histórico como texto SQL no branch
+[`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A rodada termina em vermelho quando uma
+loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim. Todo número e toda frase sobre
+os preços na página são calculados do histórico, inclusive o título.
 
 ## Uso
 
@@ -99,6 +106,7 @@ price-witness track kabum dafiti --count 20      # produtos sorteados dos sitema
 price-witness pairs panvel epoca --count 30      # produtos que parecem iguais em duas lojas
 price-witness collect                            # lê todos uma vez; rode de novo para formar o histórico
 price-witness report
+price-witness radar                              # vê qual proteção responde em 15 lojas
 price-witness page site                          # grava a página pública em site/index.html
 ```
 

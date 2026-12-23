@@ -59,14 +59,17 @@ class Client:
 
     def _allowed(self, url: str) -> bool:
         if self._robots is None:
-            response = self._request(f"https://{self.host}/robots.txt")
-            if response.status_code != 200 or "user-agent" not in response.text.lower():
-                raise RobotsDenied(f"{self.host}: robots.txt not readable (status {response.status_code})")
-            robots = RobotFileParser()
-            robots.parse(response.text.splitlines())
-            self._robots = robots
-            self.pause = max(self.pause, float(robots.crawl_delay(USER_AGENT) or 0))
+            self._read_robots(self._request(f"https://{self.host}/robots.txt"))
+        assert self._robots is not None
         return self._robots.can_fetch(USER_AGENT, url)
+
+    def _read_robots(self, response: httpx.Response) -> None:
+        if response.status_code != 200 or "user-agent" not in response.text.lower():
+            raise RobotsDenied(f"{self.host}: robots.txt not readable (status {response.status_code})")
+        robots = RobotFileParser()
+        robots.parse(response.text.splitlines())
+        self._robots = robots
+        self.pause = max(self.pause, float(robots.crawl_delay(USER_AGENT) or 0))
 
     def page(self, url: str) -> Page:
         try:
@@ -75,9 +78,29 @@ class Client:
             response = self._request(url)
         except httpx.HTTPError as error:
             return Page(None, "", Diagnosis(Verdict.FETCH_ERROR, evidence=type(error).__name__))
+        return self._diagnosed(response)
+
+    @staticmethod
+    def _diagnosed(response: httpx.Response) -> Page:
         cookies = {c.split("=")[0] for r in [*response.history, response] for c in r.headers.get_list("set-cookie")}
         result = diagnose(response.status_code, response.headers, cookies, response.text)
         return Page(response.status_code, response.text, result)
+
+    def front(self) -> tuple[str, Page]:
+        """Which address answered, and how: robots.txt when it was refused, else the store's front page."""
+        robots = f"https://{self.host}/robots.txt"
+        try:
+            response = self._request(robots)
+        except httpx.HTTPError as error:
+            return robots, Page(None, "", Diagnosis(Verdict.FETCH_ERROR, evidence=type(error).__name__))
+        first = self._diagnosed(response)
+        if first.diagnosis.verdict in (Verdict.BLOCKED, Verdict.CHALLENGE):
+            return robots, first
+        try:
+            self._read_robots(response)
+            return f"https://{self.host}/", self.page(f"https://{self.host}/")
+        except RobotsDenied as error:
+            return robots, Page(first.status, "", Diagnosis(Verdict.FETCH_ERROR, evidence=str(error)))
 
     def sitemap(self, url: str) -> str:
         """The sitemap's XML. The address comes from robots.txt or from the store's own index."""

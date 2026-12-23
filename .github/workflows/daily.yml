@@ -41,6 +41,11 @@ jobs:
       - name: Collect
         run: price-witness --db prices.db collect --fail-under 80
 
+      # A refusal here is a result, not a failure.
+      - name: Radar
+        if: ${{ !cancelled() }}
+        run: price-witness --db prices.db radar
+
       - name: Save the history to the data branch
         id: save
         if: ${{ !cancelled() }}

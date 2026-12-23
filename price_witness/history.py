@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from price_witness.models import Offer, Verdict
+from price_witness.radar import Visit
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS product (
@@ -24,6 +25,10 @@ CREATE TABLE IF NOT EXISTS offer (
     PRIMARY KEY (reading_id, sku),
     CHECK (card_cents >= cents),
     CHECK ((in_stock = 1 AND cents > 0) OR (in_stock = 0 AND cents IS NULL))
+) STRICT;
+CREATE TABLE IF NOT EXISTS visit (
+    id INTEGER PRIMARY KEY, site TEXT NOT NULL, url TEXT NOT NULL, seen_at TEXT NOT NULL,
+    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, evidence TEXT
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_offer_gtin ON offer (gtin);
 """
@@ -54,6 +59,12 @@ SELECT * FROM (
     WINDOW offer_history AS (PARTITION BY r.store, r.url, o.sku ORDER BY r.id)
 ) WHERE was_in_stock IS NOT NULL AND (in_stock <> was_in_stock OR cents <> was_cents)
 ORDER BY day DESC, store, name
+"""
+
+VISITS = """
+SELECT DATE(seen_at, '-3 hours') AS day, site, url, verdict, http_status, protection, present FROM visit
+WHERE id IN (SELECT MAX(id) FROM visit GROUP BY site, DATE(seen_at, '-3 hours'))
+ORDER BY day, site
 """
 
 
@@ -115,6 +126,28 @@ class History:
                     for o in offers
                 ],
             )
+
+    def save_visit(self, visit: Visit, now: datetime) -> None:
+        seen = visit.page.diagnosis
+        with self.db:
+            self.db.execute(
+                "INSERT INTO visit (site, url, seen_at, verdict, http_status, protection, present, evidence)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    visit.site,
+                    visit.url,
+                    now.isoformat(),
+                    seen.verdict,
+                    visit.page.status,
+                    seen.acted,
+                    ", ".join(seen.present),
+                    seen.evidence,
+                ),
+            )
+
+    def visits(self) -> list[sqlite3.Row]:
+        """The last visit of each day to each site of the radar."""
+        return self.db.execute(VISITS).fetchall()
 
     def summary(self) -> list[sqlite3.Row]:
         """The latest reading of each address, counted by store, verdict and protection."""

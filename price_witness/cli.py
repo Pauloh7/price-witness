@@ -16,6 +16,7 @@ from price_witness.fetch import Client
 from price_witness.history import History
 from price_witness.models import LayoutChanged
 from price_witness.pairs import suggest
+from price_witness.radar import visit_all
 from price_witness.stores import STORES
 
 
@@ -89,6 +90,13 @@ def run(history: History, names: list[str]) -> None:
         print(f"{name}: {dict(counts)}" + (f", {skipped} not tried after the refusals" if skipped else ""))
 
 
+def radar(history: History) -> None:
+    for visit in visit_all(lambda host: Client(host)):
+        history.save_visit(visit, datetime.now(UTC))
+        seen = visit.page.diagnosis
+        print(f"{visit.site:12} {visit.page.status} {seen.verdict:12} {seen.acted or '-':20} {', '.join(seen.present)}")
+
+
 def unhealthy(history: History, names: list[str], minimum: int) -> list[str]:
     """Stores where the last day read less than `minimum`% of the products that still exist."""
     last = {row["store"]: row for row in history.days()}
@@ -130,6 +138,7 @@ def main(argv: list[str] | None = None) -> None:
     command = commands.add_parser("collect", help="read every followed product once")
     command.add_argument("stores", nargs="*", help="only these stores")
     command.add_argument("--fail-under", type=int, default=0, metavar="PERCENT", help="exit 1 if a store reads less")
+    commands.add_parser("radar", help="visit the front page of 15 stores once, to see which protection answers")
     commands.add_parser("page", help="write the public page").add_argument("folder")
     commands.add_parser("report", help="latest verdicts, and the same product across stores")
     args = parser.parse_args(argv)
@@ -142,6 +151,8 @@ def main(argv: list[str] | None = None) -> None:
         run(history, args.stores or list(STORES))
         if bad := unhealthy(history, args.stores or list(STORES), args.fail_under):
             raise SystemExit("\n".join(bad))
+    elif args.command == "radar":
+        radar(history)
     elif args.command == "page":
         folder = Path(args.folder)
         folder.mkdir(parents=True, exist_ok=True)

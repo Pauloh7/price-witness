@@ -1,4 +1,5 @@
 import random
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -9,10 +10,12 @@ import pytest
 from price_witness import cli, page
 from price_witness.cli import main
 from price_witness.collect import collect, product_urls, read_page
-from price_witness.fetch import Client, RobotsDenied
+from price_witness.diagnose import PROTECTIONS, diagnose
+from price_witness.fetch import Client, Page, RobotsDenied
 from price_witness.history import History
 from price_witness.models import LayoutChanged, Offer, Verdict
 from price_witness.pairs import suggest
+from price_witness.radar import SITES, Visit, visit
 from price_witness.stores import STORES
 from tests.conftest import BLOCKS, PAGES
 
@@ -223,3 +226,66 @@ def test_sizes_that_change_together_are_one_change_on_the_page() -> None:
     history.save("dafiti", url, NOW + timedelta(days=1), Verdict.OK, cheaper)
     assert len(history.changes()) > 1
     assert "1 change since Dec 22, 2026" in page.render(history)
+
+
+def site(answers: dict[str, httpx.Response]) -> tuple[list[str], Callable[[str], Client]]:
+    asked: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return answers[request.url.path]
+
+    return asked, lambda host: Client(host, transport=httpx.MockTransport(answer), sleep=lambda _: None)
+
+
+def refusal(name: str) -> httpx.Response:
+    saved = BLOCKS[name]
+    return httpx.Response(saved["status"], headers=saved["headers"], text=saved["excerpts"])
+
+
+def test_radar_stops_at_a_refused_robots_txt() -> None:
+    asked, make = site({"/robots.txt": refusal("datadome")})
+    seen = visit("etsy", make)
+    assert asked == ["/robots.txt"] and seen.url.endswith("/robots.txt")
+    assert (seen.page.diagnosis.verdict, seen.page.diagnosis.acted) == (Verdict.CHALLENGE, "datadome")
+
+
+def test_radar_reads_the_front_page_only_when_allowed() -> None:
+    robots = httpx.Response(200, text=ROBOTS)
+    asked, make = site({"/robots.txt": robots, "/": refusal("perimeterx")})
+    seen = visit("wayfair", make)
+    assert asked == ["/robots.txt", "/"] and seen.page.diagnosis.acted == "human (perimeterx)"
+
+    asked, make = site({"/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /\n")})
+    assert visit("wayfair", make).page.diagnosis.verdict is Verdict.FETCH_ERROR and asked == ["/robots.txt"]
+    asked, make = site({"/robots.txt": httpx.Response(404)})
+    assert visit("wayfair", make).page.diagnosis.verdict is Verdict.FETCH_ERROR and asked == ["/robots.txt"]
+
+
+def test_page_shows_the_radar_and_what_changed() -> None:
+    history = History(":memory:")
+    history.track("panvel", [URL], NOW)
+    history.save("panvel", URL, NOW, Verdict.OK, STORES["panvel"].read(PAGES["panvel-discount"]))
+    assert "Which protection answers?" not in page.render(history)
+
+    def seen(name: str, block: str) -> Visit:
+        saved = BLOCKS[block]
+        result = diagnose(saved["status"], saved["headers"], saved["cookies"], saved["excerpts"])
+        return Visit(name, f"https://{SITES[name]}/", Page(saved["status"], "", result))
+
+    history.save_visit(seen("wayfair", "perimeterx"), NOW)
+    history.save_visit(seen("zara", "akamai-challenge-200"), NOW)
+    html = page.render(history)
+    assert "2 of 2 stores refused or challenged a plain HTTP client on Dec 22, 2026.</p>" in html
+    assert "Challenge by HUMAN (PerimeterX)" in html and "Challenge by Akamai" in html
+
+    history.save_visit(seen("wayfair", "normal-page-two-protections"), NOW + timedelta(days=1))
+    history.save_visit(seen("zara", "akamai-challenge-200"), NOW + timedelta(days=1))
+    html = page.render(history)
+    assert "1 of 2 stores refused" in html and "1 changed since the visit before" in html
+    assert "Before, on Dec 22, 2026: Challenge by HUMAN (PerimeterX)" in html
+    assert "HUMAN (PerimeterX), Akamai" in html
+
+
+def test_every_site_and_protection_has_a_name_on_the_page() -> None:
+    assert set(page.SITES) == set(SITES) and set(page.PROTECTIONS) == {p.name for p in PROTECTIONS}

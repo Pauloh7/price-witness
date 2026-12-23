@@ -44,7 +44,8 @@ Panvel era igual, até o centavo, ao preço no cartão da Época, enquanto o sit
 
 **Produto esgotado tem uma cara em cada loja.** O JSON-LD do Carrefour informa preço 0. A meta tag da Época manteve o
 preço de um tamanho que tinha acabado. A Dafiti deixa o texto "Produto Esgotado" escondido no HTML dos produtos que
-estão à venda. A Panvel tira a oferta do JSON-LD.
+estão à venda. A Panvel tira a oferta do JSON-LD ([página de teste](tests/data/pages/panvel-sold-out.html)), ou a mantém
+com preço e `OutOfStock` ([página de teste](tests/data/pages/panvel-priced-sold-out.html), lida em 23/12/2026).
 
 ## Quem respondeu: a loja ou a proteção contra robôs?
 
@@ -61,11 +62,14 @@ O código de status não basta. Isto é o que 15 lojas responderam a um cliente 
 | Recusa, proteção não identificada (403) | Pichau |
 | Página normal, proteção presente | Walmart (HUMAN e Akamai), Casas Bahia, Netshoes (Akamai) |
 
-**A resposta depende de onde vem a pergunta.** Mais tarde, no mesmo dia, o mesmo cliente visitou as 15 lojas de uma
-conexão residencial no Brasil e, quase na mesma hora, de um servidor do GitHub. Três respostas foram diferentes: a
-Terabyte desafiou a conexão residencial e abriu para o GitHub, a Wayfair fez o contrário, e a Pichau recusou as duas,
-mas só o GitHub recebeu um desafio da Cloudflare. Por isso [a página](https://pauloh7.github.io/price-witness/) repete a
-visita uma vez por dia, sempre do GitHub, e mostra o que mudou. À loja que recusa o `robots.txt` não se pede mais nada.
+**A mesma loja pode responder diferente de uma visita para outra.** Em 23/12/2026 o mesmo cliente visitou as 15 lojas
+duas vezes a partir de servidores do GitHub, às [21:24
+UTC](https://github.com/Pauloh7/price-witness/actions/runs/51441466683) e às [21:40
+UTC](https://github.com/Pauloh7/price-witness/actions/runs/51443606998); cada link tem o log com as 15 respostas. Três
+foram diferentes. Terabyte: 200, depois um desafio da Cloudflare. Wayfair: um desafio da PerimeterX, depois 200. Pichau:
+um desafio da Cloudflare, depois um 403 sem nenhuma proteção conhecida. O motivo não foi apurado. [A
+página](https://pauloh7.github.io/price-witness/) mostra uma visita por dia e o que mudou desde a visita anterior. À
+loja que recusa o `robots.txt` não se pede mais nada.
 
 O `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página
 normal, e *agiu* quando a página é dela. Dez dessas respostas, reduzidas, estão nos testes.

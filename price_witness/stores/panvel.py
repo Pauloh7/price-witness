@@ -50,8 +50,9 @@ def read(html: str) -> list[Offer]:
         agree("price on display", {price}, shown)
         agree("sold-out notice", set(), notice)
     else:
-        # A sold-out product has no "offers" in the JSON-LD, and a price of zero in the state.
-        agree("offers", None, product.get("offers"))
+        # A sold-out product has no "offers" in the JSON-LD, or has one that keeps a price and says it is out of stock.
+        if product.get("offers") is not None:
+            agree("stock", False, available(field(product, "offers", dict).get("availability")))
         agree("price on display", set(), shown)
         agree("sold-out notice", {"Produto indisponível"}, notice)
     return [

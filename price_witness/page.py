@@ -42,7 +42,7 @@ PROTECTIONS = {
 RADAR = """<h2>Which protection answers?</h2>
 <p>One visit a day to the front page of each of these stores, from a GitHub server, with a client that says it is a
 program. The status is not enough to tell: a challenge can come with status 200. A protection is identified, never
-bypassed. From another network, the same store may answer in another way.
+bypassed. The same store may answer in another way on another visit.
 <span class="drop">In the last column: green is a normal page, amber a challenge, red a refusal.</span></p>
 """
 SOURCE = "https://github.com/Pauloh7/price-witness"

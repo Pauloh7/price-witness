@@ -17,7 +17,7 @@ def _seller(page: Selector, state: dict[str, Any]) -> str:
         if "vendido e entregue pela Panvel" not in text:
             raise LayoutChanged(f"no seller in the state, and the page says {text[:80]!r}")
         return "Panvel"
-    name: str = field(field(state, "seller", dict), "name", str)
+    name = " ".join(field(field(state, "seller", dict), "name", str).split())
     agree("seller", name, text_of(only(block.css("a"), "link to the seller")))
     if "vendido e entregue por nosso parceiro" not in text:
         raise LayoutChanged(f"seller {name!r}, and the page says {text[:80]!r}")

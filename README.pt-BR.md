@@ -5,6 +5,9 @@
 Um monitor de preços de cinco lojas brasileiras que só registra um preço quando **duas partes da página concordam**, e
 que nunca confunde um bloqueio com produto esgotado.
 
+**[Veja os preços de hoje](https://pauloh7.github.io/price-witness/)**: uma página, em inglês, refeita todo dia com o
+histórico coletado.
+
 Um scraper que quebra fazendo barulho é fácil de consertar. O que sai caro é o que continua rodando e grava um número
 errado: preço zero, o preço de outro tamanho, "esgotado" porque um seletor não achou nada. Aqui toda página termina em
 um de sete vereditos, e só o `ok` grava ofertas:
@@ -78,6 +81,13 @@ Página fixa em teste só prova que o leitor funciona no dia em que ela foi salv
 Esse teste achou erros reais enquanto os leitores eram escritos: vendedor ausente lido como "esgotado", e um preço no
 cartão que vinha de um lugar só.
 
+## Todo dia
+
+O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado uma vez por dia num servidor do GitHub, guarda o
+histórico como texto SQL no branch [`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A
+rodada termina em vermelho quando uma loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo
+assim. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
+
 ## Uso
 
 Python 3.12 ou mais novo.
@@ -89,6 +99,7 @@ price-witness track kabum dafiti --count 20      # produtos sorteados dos sitema
 price-witness pairs panvel epoca --count 30      # produtos que parecem iguais em duas lojas
 price-witness collect                            # lê todos uma vez; rode de novo para formar o histórico
 price-witness report
+price-witness page site                          # grava a página pública em site/index.html
 ```
 
 ```
@@ -107,7 +118,10 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
 
 ## Limites
 
-- O histórico depende da frequência com que o `collect` roda; não há agendador aqui.
+- Uma leitura por dia: um preço que mudou e voltou entre duas leituras não é visto. O GitHub também pode atrasar ou
+  pular uma rodada agendada.
+- Os produtos acompanhados são uma amostra, não o catálogo das lojas, então a página não diz qual loja é mais barata no
+  geral.
 - Os preços são os de um visitante sem login e sem CEP informado. A Panvel usa um CEP padrão, de Porto Alegre. O frete
   não está incluído.
 - Fora da Panvel, o nome do vendedor vem de um lugar só da página.

@@ -81,7 +81,6 @@ def read(html: str) -> list[Offer]:
                 card_price=card,
                 seller=field(seller, "sellerName", str) if seller else None,
                 gtin=gtin(item.get("ean")),
-                variant=item.get("complementName") or None,
             )
         )
     return offers

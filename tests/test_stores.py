@@ -108,3 +108,9 @@ def test_offer_refuses_contradictions() -> None:
     for in_stock, price in ((True, None), (True, Decimal(0)), (False, Decimal(10))):
         with pytest.raises(LayoutChanged):
             Offer(store="x", sku="1", name="n", in_stock=in_stock, price=price, seller="s" if in_stock else None)
+
+
+def test_a_space_after_the_seller_is_not_another_seller() -> None:
+    page = PAGES["panvel-partner"].replace('"name": "Época Cosméticos"', '"name": "Época Cosméticos "')
+    assert page != PAGES["panvel-partner"]
+    assert STORES["panvel"].read(page) == STORES["panvel"].read(PAGES["panvel-partner"])

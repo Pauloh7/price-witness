@@ -6,9 +6,11 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 
+from price_witness import page
 from price_witness.collect import Result, collect, product_urls
 from price_witness.fetch import Client
 from price_witness.history import History
@@ -87,6 +89,17 @@ def run(history: History, names: list[str]) -> None:
         print(f"{name}: {dict(counts)}" + (f", {skipped} not tried after the refusals" if skipped else ""))
 
 
+def unhealthy(history: History, names: list[str], minimum: int) -> list[str]:
+    """Stores where the last day read less than `minimum`% of the products that still exist."""
+    last = {row["store"]: row for row in history.days()}
+    bad = []
+    for name in names:
+        row = last.get(name)
+        if row and row["ok"] * 100 < minimum * (row["followed"] - row["gone"]):
+            bad.append(f"{name}: {row['ok']} of {row['followed'] - row['gone']} products read")
+    return bad
+
+
 def report(history: History) -> None:
     for row in history.summary():
         print(f"{row['store']:10} {row['verdict']:15} {row['protection'] or '':20} {row['pages']}")
@@ -114,9 +127,10 @@ def main(argv: list[str] | None = None) -> None:
         command.add_argument("--count", type=int, default=10)
         command.add_argument("--files", type=int, default=1, help="how many product sitemaps to read per store")
         command.add_argument("--seed", type=int)
-    commands.add_parser("collect", help="read every followed product once").add_argument(
-        "stores", nargs="*", help="only these stores"
-    )
+    command = commands.add_parser("collect", help="read every followed product once")
+    command.add_argument("stores", nargs="*", help="only these stores")
+    command.add_argument("--fail-under", type=int, default=0, metavar="PERCENT", help="exit 1 if a store reads less")
+    commands.add_parser("page", help="write the public page").add_argument("folder")
     commands.add_parser("report", help="latest verdicts, and the same product across stores")
     args = parser.parse_args(argv)
 
@@ -126,6 +140,12 @@ def main(argv: list[str] | None = None) -> None:
         action(history, args.stores, args.count, args.files, args.seed)
     elif args.command == "collect":
         run(history, args.stores or list(STORES))
+        if bad := unhealthy(history, args.stores or list(STORES), args.fail_under):
+            raise SystemExit("\n".join(bad))
+    elif args.command == "page":
+        folder = Path(args.folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(page.render(history), "utf-8", newline="\n")
     else:
         report(history)
 

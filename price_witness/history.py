@@ -2,7 +2,7 @@
 
 import sqlite3
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -32,6 +32,28 @@ CREATE INDEX IF NOT EXISTS idx_offer_gtin ON offer (gtin);
 LATEST = """
 SELECT r.store, r.url, r.read_at, o.* FROM offer o JOIN reading r ON r.id = o.reading_id
 WHERE r.id IN (SELECT MAX(id) FROM reading WHERE verdict = 'ok' GROUP BY store, url)
+"""
+
+# Days are counted in Brasília, where every store is. Two runs on one day count as one: the last.
+DAYS = """
+SELECT DATE(r.read_at, '-3 hours') AS day, r.store,
+    SUM(r.verdict = 'ok') AS ok, SUM(r.verdict = 'not_found') AS gone,
+    (SELECT COUNT(*) FROM product p
+     WHERE p.store = r.store AND DATE(p.added_at, '-3 hours') <= DATE(r.read_at, '-3 hours')) AS followed
+FROM reading r
+WHERE r.id IN (SELECT MAX(id) FROM reading GROUP BY store, url, DATE(read_at, '-3 hours'))
+GROUP BY 1, 2 ORDER BY 1, 2
+"""
+
+# Compares each offer with the previous good reading of the same one, so a failed day is not a change.
+CHANGES = """
+SELECT * FROM (
+    SELECT r.store, r.url, DATE(r.read_at, '-3 hours') AS day, o.name, o.variant, o.in_stock, o.cents,
+        LAG(o.in_stock) OVER offer_history AS was_in_stock, LAG(o.cents) OVER offer_history AS was_cents
+    FROM offer o JOIN reading r ON r.id = o.reading_id
+    WINDOW offer_history AS (PARTITION BY r.store, r.url, o.sku ORDER BY r.id)
+) WHERE was_in_stock IS NOT NULL AND (in_stock <> was_in_stock OR cents <> was_cents)
+ORDER BY day DESC, store, name
 """
 
 
@@ -101,6 +123,16 @@ class History:
             " WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
             " GROUP BY store, verdict, protection ORDER BY store, pages DESC"
         ).fetchall()
+
+    @staticmethod
+    def day_of(read_at: str) -> str:
+        return (datetime.fromisoformat(read_at) - timedelta(hours=3)).date().isoformat()
+
+    def days(self) -> list[sqlite3.Row]:
+        return self.db.execute(DAYS).fetchall()
+
+    def changes(self) -> list[sqlite3.Row]:
+        return self.db.execute(CHANGES).fetchall()
 
     def same_product(self) -> list[tuple[str, list[sqlite3.Row]]]:
         """Products on sale in two or more stores, matched by barcode and never by name."""

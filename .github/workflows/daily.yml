@@ -1,0 +1,67 @@
+name: Daily collection
+
+# Reads every followed product once a day. The history is kept as SQL text on the `data` branch, and the page is
+# published from it even on a bad day: a store that refused is part of the result.
+on:
+  schedule:
+    # 07:23 in Brasília. Not at the start of the hour, when GitHub delays scheduled runs the most.
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Restore the history
+        run: sqlite3 -bail prices.db < data/prices.sql
+
+      # Red when a store reads less than 80% of its products. What was read is saved and published anyway.
+      - name: Collect
+        run: price-witness --db prices.db collect --fail-under 80
+
+      - name: Save the history to the data branch
+        id: save
+        if: ${{ !cancelled() }}
+        run: |
+          sqlite3 -bail prices.db .dump > prices.sql
+          test "$(wc -c < prices.sql)" -ge "$(wc -c < data/prices.sql)"
+          mv prices.sql data/prices.sql
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.sql
+          git commit -m "Collection of $(TZ=America/Sao_Paulo date +%F)"
+          git push
+
+      - name: Build the page
+        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        run: price-witness --db prices.db page site
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        with:
+          path: site
+      - id: deploy
+        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        uses: actions/deploy-pages@v5

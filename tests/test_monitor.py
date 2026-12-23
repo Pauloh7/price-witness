@@ -1,15 +1,17 @@
 import random
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import httpx
 import pytest
 
-from price_witness import cli
+from price_witness import cli, page
 from price_witness.cli import main
 from price_witness.collect import collect, product_urls, read_page
 from price_witness.fetch import Client, RobotsDenied
 from price_witness.history import History
-from price_witness.models import LayoutChanged, Verdict
+from price_witness.models import LayoutChanged, Offer, Verdict
 from price_witness.pairs import suggest
 from price_witness.stores import STORES
 from tests.conftest import BLOCKS, PAGES
@@ -113,11 +115,11 @@ def test_command_line_from_the_sitemap_to_the_report(tmp_path, capsys, monkeypat
     """Two stores sell the same barcode; a third one answers every request with a challenge."""
     pages = {}
     code = "8411061081006"
-    for name, page, path in (("panvel", "panvel-discount", "a/p-1"), ("epoca", "epoca-size-sold-out", "a/p")):
+    for name, saved, path in (("panvel", "panvel-discount", "a/p-1"), ("epoca", "epoca-size-sold-out", "a/p")):
         store = STORES[name]
         pages[store.sitemap] = f"<loc>https://{store.host}/product_1.xml</loc>"
         pages[f"https://{store.host}/product_1.xml"] = f"<loc>https://{store.host}/{path}</loc>"
-        pages[f"https://{store.host}/{path}"] = PAGES[page].replace("7896083400607", code)
+        pages[f"https://{store.host}/{path}"] = PAGES[saved].replace("7896083400607", code)
 
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
@@ -146,3 +148,78 @@ def test_command_line_report(tmp_path, capsys) -> None:
     main(["--db", path, "report"])
     out = capsys.readouterr().out
     assert "nothing tracked yet" in out and "0 products on sale in more than one store" in out
+
+
+def changed(offers: list[Offer], **fields: object) -> list[Offer]:
+    return [replace(o, **fields) for o in offers]
+
+
+def test_changes_skip_the_days_that_failed() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history.track("panvel", [URL], NOW)
+    history.save("panvel", URL, NOW, Verdict.OK, offers)
+    history.save("panvel", URL, NOW + timedelta(days=1), Verdict.BLOCKED, [], 403)
+    history.save("panvel", URL, NOW + timedelta(days=2), Verdict.OK, offers)
+    assert history.changes() == []
+    history.save("panvel", URL, NOW + timedelta(days=3), Verdict.OK, changed(offers, price=Decimal("99.90")))
+    sold_out = changed(offers, in_stock=False, price=None, seller=None)
+    history.save("panvel", URL, NOW + timedelta(days=4), Verdict.OK, sold_out)
+    history.save("panvel", URL, NOW + timedelta(days=5), Verdict.OK, offers)
+    seen = [(r["was_cents"], r["cents"], r["was_in_stock"], r["in_stock"]) for r in history.changes()]
+    assert seen == [(None, 11359, 0, 1), (9990, None, 1, 0), (11359, 9990, 1, 1)]
+
+
+def test_a_day_ends_at_midnight_in_brasilia() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    late = datetime(2026, 12, 24, 2, 59, tzinfo=UTC)
+    history.track("panvel", [URL], late)
+    for when in (late - timedelta(hours=5), late, late + timedelta(minutes=1)):
+        history.save("panvel", URL, when, Verdict.OK, offers)
+    assert [(r["day"], r["ok"]) for r in history.days()] == [("2026-12-23", 1), ("2026-12-24", 1)]
+    assert History.day_of(late.isoformat()) == "2026-12-23"
+
+
+def test_a_store_that_reads_too_little_is_unhealthy() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history.track("panvel", [f"{URL}{i}" for i in range(5)], NOW)
+    history.save("panvel", f"{URL}0", NOW, Verdict.OK, offers)
+    history.save("panvel", f"{URL}1", NOW, Verdict.CHALLENGE, [], 403, "datadome")
+    # Three were never tried, after the refusals: they count as not read.
+    assert cli.unhealthy(history, ["panvel"], 80) == ["panvel: 1 of 5 products read"]
+    for i in range(1, 5):
+        history.save("panvel", f"{URL}{i}", NOW, Verdict.OK if i < 4 else Verdict.NOT_FOUND, offers if i < 4 else [])
+    assert cli.unhealthy(history, ["panvel"], 80) == []
+
+
+def test_page_says_what_the_history_says() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-partner"])
+    history.track("panvel", [URL], NOW)
+    history.track("epoca", ["https://www.epocacosmeticos.com.br/x/p"], NOW)
+    evil = changed(offers, store="epoca", price=Decimal("113.05"), name="<script>alert(1)</script>")
+    history.save("panvel", URL, NOW, Verdict.OK, offers)
+    history.save("epoca", "https://www.epocacosmeticos.com.br/x/p", NOW, Verdict.OK, evil)
+    html = page.render(history)
+    assert "Of 1 products on sale in two stores, 1 have the same seller in both" in html
+    assert "R$ 113.05" in html and "R$ 119.00" in html and "5.0%" in html and "2 of 2" in html
+    assert "<script" not in html and "No price or stock has changed" in html
+    # On the next day only one store answers: yesterday's price is not compared with today's.
+    history.save("panvel", URL, NOW + timedelta(days=1), Verdict.OK, offers)
+    history.save("epoca", "https://www.epocacosmeticos.com.br/x/p", NOW + timedelta(days=1), Verdict.BLOCKED, [], 403)
+    html = page.render(history)
+    assert "No product was on sale in two stores" in html and "1 blocked" in html and "1 of 2" in html
+
+
+def test_sizes_that_change_together_are_one_change_on_the_page() -> None:
+    history = History(":memory:")
+    url = "https://www.dafiti.com.br/x-1.html"
+    offers = STORES["dafiti"].read(PAGES["dafiti-sizes"])
+    history.track("dafiti", [url], NOW)
+    history.save("dafiti", url, NOW, Verdict.OK, offers)
+    cheaper = [replace(o, price=o.price - 1) if o.price else o for o in offers]
+    history.save("dafiti", url, NOW + timedelta(days=1), Verdict.OK, cheaper)
+    assert len(history.changes()) > 1
+    assert "1 change since Dec 22, 2026" in page.render(history)

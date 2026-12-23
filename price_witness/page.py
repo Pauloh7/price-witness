@@ -1,0 +1,225 @@
+"""The public page: one static HTML file, with every number and sentence computed from the history."""
+
+import sqlite3
+from collections import defaultdict
+from datetime import date
+from html import escape
+
+from price_witness.history import History
+
+NAMES = {
+    "panvel": "Panvel",
+    "epoca": "Época Cosméticos",
+    "kabum": "KaBuM!",
+    "dafiti": "Dafiti",
+    "decathlon": "Decathlon",
+    "carrefour": "Carrefour",
+}
+SOURCE = "https://github.com/Pauloh7/price-witness"
+MAX_DAYS = 30
+MAX_CHANGES = 40
+
+CSS = """
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1f1c);--ink:light-dark(#12231f,#e9f3ef);
+--soft:light-dark(#54665f,#a5b9b2);--line:light-dark(#d9e3df,#25423c);--bar:light-dark(#0b7a63,#3fb597);
+--bad:light-dark(#c2371f,#ff8a73);--mid:light-dark(#b86e00,#e5a23c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{background:#00463c;color:#fff}
+header a{color:#e6f5c8}
+header>div,main,footer{max-width:1120px;margin:auto;padding:32px max(4vw,16px)}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.1;margin:0 0 16px;max-width:22em;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.2;margin:40px 0 8px}h2:first-child{margin-top:0}
+p{max-width:70ch;margin:0 0 12px}
+.soft,footer{color:var(--soft);font-size:14px}
+dl{display:flex;flex-wrap:wrap;gap:16px 48px;margin:24px 0 0}
+dt{font-size:14px;color:#cfe3d9}dd{margin:0;font-size:32px;font-weight:700;line-height:1.2}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;color:var(--soft);text-align:left;vertical-align:bottom}
+th,td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+.n{text-align:right;white-space:nowrap}
+a{color:inherit;text-underline-offset:3px}
+.gap{width:26%;min-width:120px}
+.gap i{display:inline-block;height:10px;background:var(--bar);border-radius:0 4px 4px 0;margin-right:8px}
+.days{display:flex;gap:2px}
+.days i{width:12px;height:20px;border-radius:2px;background:var(--bar)}
+.days .mid{background:var(--mid);height:14px;align-self:end}.days .bad{background:var(--bad);height:7px;align-self:end}
+small{font-size:13px;color:var(--soft);display:block}
+@media(max-width:640px){.drop{display:none}table{font-size:14px}
+.pairs thead{display:none}.pairs tr{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:10px 0;
+border-bottom:1px solid var(--line)}
+.pairs td{border:0;padding:2px 10px 2px 0;text-align:left}.pairs td:first-child{grid-column:1/-1}
+.pairs .gap{width:auto;min-width:0}}
+"""
+
+
+def _money(cents: int) -> str:
+    return f"R$ {cents / 100:,.2f}"
+
+
+def _day(iso: str) -> str:
+    return f"{date.fromisoformat(iso):%b} {date.fromisoformat(iso).day}, {iso[:4]}"
+
+
+def _name(store: str) -> str:
+    return escape(NAMES.get(store, store))
+
+
+def _link(row: sqlite3.Row, text: str) -> str:
+    return f'<a href="{escape(row["url"])}" rel="nofollow noopener">{text}</a>'
+
+
+def _table(head: list[tuple[str, str]], rows: list[str], kind: str = "") -> str:
+    cells = "".join(f'<th scope="col" class="{name}">{text}</th>' for text, name in head)
+    return (
+        f'<div class="wide"><table class="{kind}"><thead><tr>{cells}</tr></thead><tbody>'
+        + "\n".join(rows)
+        + "</tbody></table></div>"
+    )
+
+
+Pair = tuple[sqlite3.Row, sqlite3.Row]
+
+
+def _pairs(history: History, today: str) -> list[Pair]:
+    """The cheapest and the dearest store of each product, when both were read on the last day."""
+    pairs = []
+    for _, rows in history.same_product():
+        fresh: dict[str, sqlite3.Row] = {}
+        for row in rows:
+            if history.day_of(row["read_at"]) == today:
+                fresh.setdefault(row["store"], row)
+        if len(fresh) > 1:
+            offers = list(fresh.values())
+            pairs.append((offers[0], offers[-1]))
+    return pairs
+
+
+def _comparison(pairs: list[Pair]) -> str:
+    def gap(pair: Pair) -> float:
+        return float(1 - pair[0]["cents"] / pair[1]["cents"])
+
+    widest = max((gap(p) for p in pairs), default=0) or 1
+    rows = []
+    for low, high in sorted(pairs, key=gap, reverse=True):
+        share = gap((low, high))
+        sellers = (
+            f"{escape(low['seller'])}, in both"
+            if low["seller"] == high["seller"]
+            else f"{escape(low['seller'])}; {escape(high['seller'])}"
+        )
+        rows.append(
+            f"<tr><td>{escape(low['name'])}<small>Sold by {sellers}</small></td>"
+            f'<td class="n">{_link(low, _money(low["cents"]))}<small>{_name(low["store"])}</small></td>'
+            f'<td class="n">{_link(high, _money(high["cents"]))}<small>{_name(high["store"])}</small></td>'
+            f'<td class="gap"><i style="width:{share / widest * 60:.1f}%"></i>{share:.1%}</td></tr>'
+        )
+    head = [("Product", ""), ("Cheapest", "n"), ("Dearest", "n"), ("Difference", "gap")]
+    return _table(head, rows, "pairs")
+
+
+def _changes(history: History, first: str) -> str:
+    # The sizes of one product that changed together are one change.
+    groups: dict[tuple[object, ...], list[sqlite3.Row]] = defaultdict(list)
+    for row in history.changes():
+        groups[tuple(row[k] for k in ("day", "store", "url", "was_cents", "cents"))].append(row)
+    changes = list(groups.values())
+    if not changes:
+        return f"<p>No price or stock has changed since the first reading, on {_day(first)}.</p>"
+    rows = []
+    for group in changes[:MAX_CHANGES]:
+        row, sizes = group[0], ", ".join(r["variant"] for r in group if r["variant"])
+        size = f"<small>Size or option: {escape(sizes)}</small>" if sizes else ""
+        before = _money(row["was_cents"]) if row["was_in_stock"] else "Sold out"
+        after = _money(row["cents"]) if row["in_stock"] else "Sold out"
+        both = row["was_in_stock"] and row["in_stock"]
+        share = f"{row['cents'] / row['was_cents'] - 1:+.1%}" if both else "stock"
+        rows.append(
+            f"<tr><td>{_link(row, escape(row['name']))}{size}</td><td>{_name(row['store'])}</td>"
+            f'<td class="drop n">{_day(row["day"])}</td>'
+            f'<td class="n">{before}</td><td class="n">{after}</td><td class="n">{share}</td></tr>'
+        )
+    head = [("Product", ""), ("Store", ""), ("Day", "drop n"), ("Before", "n"), ("After", "n"), ("Change", "n")]
+    more = f" The latest {MAX_CHANGES} are listed." if len(changes) > MAX_CHANGES else ""
+    return f"<p>{len(changes)} change{'s' * (len(changes) > 1)} since {_day(first)}.{more}</p>" + _table(head, rows)
+
+
+def _health(days: list[sqlite3.Row], history: History) -> str:
+    by_store: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for row in days:
+        by_store[row["store"]].append(row)
+    failures: dict[str, list[str]] = defaultdict(list)
+    for row in history.summary():
+        if row["verdict"] != "ok":
+            by = f" ({row['protection']})" if row["protection"] else ""
+            failures[row["store"]].append(escape(f"{row['pages']} {row['verdict'].replace('_', ' ')}{by}"))
+    rows = []
+    for store, readings in sorted(by_store.items()):
+        last, cells = readings[-1], ""
+        for row in readings[-MAX_DAYS:]:
+            share = row["ok"] / max(1, row["followed"] - row["gone"])
+            level = "" if share >= 0.9 else "mid" if share >= 0.5 else "bad"
+            cells += f'<i class="{level}" title="{_day(row["day"])}: {row["ok"]} of {row["followed"]} read"></i>'
+        rows.append(
+            f'<tr><td>{_name(store)}</td><td class="n">{last["ok"]} of {last["followed"]}</td>'
+            f"<td>{', '.join(failures[store]) or 'none'}</td>"
+            f'<td class="drop"><div class="days">{cells}</div></td></tr>'
+        )
+    return _table([("Store", ""), ("Products read", "n"), ("Not read", ""), ("Each day", "drop")], rows)
+
+
+def _headline(pairs: list[Pair]) -> str:
+    if not pairs:
+        return "What five Brazilian stores charge, checked twice"
+    same = sum(low["seller"] == high["seller"] for low, high in pairs)
+    return f"Of {len(pairs)} products on sale in two stores, {same} have the same seller in both"
+
+
+def render(history: History) -> str:
+    days = history.days()
+    if not days:
+        raise SystemExit("nothing collected yet")
+    first, today = days[0]["day"], days[-1]["day"]
+    pairs = _pairs(history, today)
+    latest = [row for row in days if row["day"] == today]
+    read, followed = sum(r["ok"] for r in latest), sum(r["followed"] for r in latest)
+    number_of_days = len({row["day"] for row in days})
+    title = escape(_headline(pairs))
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>price-witness: prices of {_day(today)}</title>
+<meta name="description" content="{title}. A price is recorded only when two parts of the page agree.">
+<style>{CSS}</style>
+</head>
+<body>
+<header><div>
+<h1>{title}</h1>
+<p>Prices collected on {_day(today)} by <a href="{SOURCE}">price-witness</a>, which records a price only when two
+parts of the store's page agree on it.</p>
+<dl>
+<div><dt>Products read</dt><dd>{read} of {followed}</dd></div>
+<div><dt>Stores</dt><dd>{len(latest)}</dd></div>
+<div><dt>Days of history</dt><dd>{number_of_days}</dd></div>
+</dl>
+</div></header>
+<main>
+<h2>The same product in two stores</h2>
+<p>Matched by barcode, never by name. The price is the one paid at once, by Pix when the store offers a discount for
+it. Shipping is not included. These products are a sample, not the stores' catalogues.</p>
+{_comparison(pairs) if pairs else "<p>No product was on sale in two stores on this day.</p>"}
+<h2>What changed</h2>
+{_changes(history, first)}
+<h2>Did the stores answer?</h2>
+<p>A page that was refused, or whose parts disagree, is counted here. It is never recorded as sold out.
+<span class="drop">In the last column, a lower bar is a day with fewer products read.</span></p>
+{_health(days, history)}
+</main>
+<footer>Independent project, not affiliated with any of these stores. Prices are a record of the day shown and may have
+changed; the store's own page is what counts. <a href="{SOURCE}">Code and method</a>.</footer>
+</body>
+</html>
+"""

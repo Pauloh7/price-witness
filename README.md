@@ -5,6 +5,8 @@
 A price monitor for five Brazilian stores that records a price only when **two parts of the page agree on it**, and
 that never mistakes a block for a sold-out product.
 
+**[See today's prices](https://pauloh7.github.io/price-witness/)**: a page rebuilt every day from the collected history.
+
 A scraper that breaks loudly is easy to fix. The expensive kind keeps running and saves a wrong number: a price of
 zero, the price of another size, "sold out" because a selector found nothing. Here every page ends in one of seven
 verdicts, and only `ok` stores offers:
@@ -78,6 +80,13 @@ takes 16 real pages and damages them one element, one amount or one JSON value a
 This test found real errors while the readers were being written: a missing seller read as "sold out", and a card
 price that came from one place only.
 
+## Every day
+
+[`daily.yml`](.github/workflows/daily.yml) reads every followed product once a day on a GitHub runner, saves the history
+as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data) branch, and publishes the page. The run
+ends red when a store reads less than 80% of its products, and what was read is still saved and published. Every number
+and sentence about the prices on the page is computed from the history, including the headline.
+
 ## Usage
 
 Python 3.12 or later.
@@ -89,6 +98,7 @@ price-witness track kabum dafiti --count 20      # random products from the site
 price-witness pairs panvel epoca --count 30      # products that look the same in two stores
 price-witness collect                            # read all of them once; run it again to build the history
 price-witness report
+price-witness page site                          # write the public page to site/index.html
 ```
 
 ```
@@ -107,7 +117,10 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
 
 ## Limits
 
-- The history is as good as the schedule that runs `collect`; there is no scheduler here.
+- One reading a day: a price that changed and came back between two readings is not seen. GitHub may also delay or skip
+  a scheduled run.
+- The followed products are a sample, not the stores' catalogues, so the page says nothing about which store is cheaper
+  overall.
 - Prices are for a visitor who did not log in or inform a postal code. Panvel uses a default one, in Porto Alegre.
   Shipping is not included.
 - Outside Panvel, the seller's name comes from one place on the page.

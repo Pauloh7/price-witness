@@ -1,0 +1,102 @@
+"""Cuts a saved product page down to what its reader looks at, to use as a test fixture.
+
+    python scripts/slim.py <store> <page.html> <fixture.html>
+
+It refuses to write the fixture unless the reader returns the same offers for the full page and the cut one.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+from lxml import etree, html
+
+from price_witness.stores import STORES
+
+KEEP = {
+    "panvel": "//h1 | //span[contains(@class,'-price')] | //span[contains(@class,'installments')]"
+    " | //*[@data-cy='product-unavailable' or @data-cy='seller-detail']",
+    "epoca": "//h1 | //*[@data-snapshot-sku] | //meta[starts-with(@property,'product:')]",
+    "carrefour": "//h1 | //span[contains(@class,'text-xl') or contains(@class,'text-lg')] | //p[contains(.,'Vendido')]"
+    " | //p[contains(@class,'text-sm')][contains(.,'estoque')]",
+    "kabum": "//h1 | //span[contains(@class,'text-2xl') or contains(@class,'line-through')]"
+    " | //*[contains(@class,'text-xs')][contains(.,'x R$')]",
+    "decathlon": "//h1",
+    "dafiti": "//h1 | //*[contains(@class,'catalog-detail-price-')] | //meta[@itemprop]"
+    " | //*[@itemtype='http://schema.org/Offer'] | //li[@data-stock]"
+    " | //a[contains(@class,'product-seller-name-link')] | //*[@class='stock-available-message']",
+}
+DROP = re.compile(r"(?i)descri|image|review|token|video|breadcrumb|specification|benefits|photo|rating|menu|html")
+STATE = "window.pageData="
+
+
+def cut(node: object) -> object:
+    if isinstance(node, dict):
+        return {k: cut(v) for k, v in node.items() if not DROP.search(k)}
+    if isinstance(node, list):
+        return [cut(v) for v in node]
+    return node
+
+
+def items(node: object) -> list[object]:
+    if isinstance(node, dict):
+        if "ean" in node and "sellers" in node:
+            return [
+                {
+                    k: node[k]
+                    for k in ("itemId", "ean", "name", "isAvailable", "offer", "sellerDefault", "sellers")
+                    if k in node
+                }
+            ]
+        return [x for v in node.values() for x in items(v)]
+    return [x for v in node for x in items(v)] if isinstance(node, list) else []
+
+
+def script(store: str, element: html.HtmlElement) -> str | None:
+    text = element.text or ""
+    if element.get("type") == "application/ld+json" and '"Product' in text:
+        return json.dumps(cut(json.loads(text, strict=False)), ensure_ascii=False)
+    if element.get("id") == "ng-state":
+        return json.dumps({"productState": cut(json.loads(text)["productState"])}, ensure_ascii=False)
+    if element.get("id") == "__NEXT_DATA__":
+        props = json.loads(text)["props"]["pageProps"]
+        if store == "kabum":
+            props = {"product": cut(props["product"])}
+        else:
+            content = cut(props["data"]["ProductContent"]["content"])
+            props = {"data": {"ProductContent": {"content": content}}}
+        return json.dumps({"props": {"pageProps": props}}, ensure_ascii=False)
+    if store == "decathlon" and STATE in text:
+        data, _ = json.JSONDecoder().raw_decode(text, text.index(STATE) + len(STATE))
+        return STATE + json.dumps({"items": cut(items(data))}, ensure_ascii=False) + ";"
+    return None
+
+
+def slim(store: str, page: str) -> str:
+    tree = html.document_fromstring(page)
+    keep = {e for x in tree.xpath(KEEP[store]) for e in [x, *x.iterancestors(), *x.iterdescendants()]}
+    for element in list(tree.iter(etree.Element)):
+        if element.tag == "script":
+            text = script(store, element)
+            if text is not None:
+                element.text = text.replace("</", "<\\/")
+                keep |= {element, *element.iterancestors()}
+    for element in list(tree.iter(etree.Element, etree.Comment)):
+        if element not in keep and element.getparent() is not None:
+            element.drop_tree()
+    return html.tostring(tree, encoding="unicode", doctype="<!DOCTYPE html>") + "\n"
+
+
+def main() -> None:
+    store, source, target = sys.argv[1:]
+    page = Path(source).read_text("utf-8")
+    result = slim(store, page)
+    if STORES[store].read(result) != STORES[store].read(page):
+        raise SystemExit(f"{source}: the cut page reads differently, nothing written")
+    Path(target).write_text(result, "utf-8", newline="\n")
+    print(f"{target}: {len(page)} -> {len(result)} characters")
+
+
+if __name__ == "__main__":
+    main()

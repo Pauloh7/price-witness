@@ -1,0 +1,123 @@
+# price-witness
+
+*[Leia em português](README.pt-BR.md)*
+
+A price monitor for five Brazilian stores that records a price only when **two parts of the page agree on it**, and
+that never mistakes a block for a sold-out product.
+
+A scraper that breaks loudly is easy to fix. The expensive kind keeps running and saves a wrong number: a price of
+zero, the price of another size, "sold out" because a selector found nothing. Here every page ends in one of seven
+verdicts, and only `ok` stores offers:
+
+| Verdict | Meaning |
+|---|---|
+| `ok` | Price, stock and seller were read and confirmed |
+| `layout_changed` | The page came, but its parts disagree or something expected is missing |
+| `challenge` | A bot protection answered in the store's place, with a test |
+| `blocked` | The request was refused |
+| `not_found`, `site_error`, `fetch_error` | 404 or 410, another HTTP error, no answer |
+
+## What it found
+
+Run on 2026-12-23: 135 random or paired products, one request every 3 seconds per store.
+
+| Store | Pages | Read | Where the two witnesses are |
+|---|---|---|---|
+| Panvel | 30 | 30 | JSON-LD, page state, price on display |
+| Época Cosméticos | 30 | 30 | page state, block shown for each size |
+| KaBuM! | 25 | 25 | JSON-LD, page state, price on display |
+| Dafiti | 25 | 25 | microdata, price on display, size buttons |
+| Decathlon | 25 | 24 | JSON-LD, page state |
+
+The page that was refused, a kit, had two different barcodes.
+
+**The same product in two stores was usually the same seller.** Panvel and Época had 14 products in common on sale,
+matched by barcode. In 12 of them the seller on Panvel's site was Época itself. In all 12, Panvel's price was equal to
+the cent to Época's card price, while Época's own site charged 5% less by Pix.
+
+**One product has two prices.** The card price was higher than the Pix price in 20 of KaBuM!'s 24 offers in stock, and
+in 13 of Decathlon's 63. On Decathlon, the JSON-LD has the Pix price and the page state has the card price under the name `price`.
+A monitor that takes one from each store compares different things, so both are stored.
+
+**A sold-out product looks different in every store.** Carrefour's JSON-LD gives it a price of 0. Época's meta tag
+kept the price of a size that was gone. Dafiti has the words "Produto Esgotado" (sold out) hidden in the HTML of the products that are on
+sale. Panvel removes the offer from the JSON-LD.
+
+## Who answered: the store or its bot protection?
+
+The status code is not enough. This is what 15 stores answered to a plain HTTP client on 2026-12-23:
+
+| What came back | Stores |
+|---|---|
+| Challenge from DataDome (403) | Etsy, Leroy Merlin |
+| Challenge from HUMAN, formerly PerimeterX (429) | Wayfair |
+| Challenge from Kasada (429) | Chewy |
+| Challenge from Cloudflare (403) | Carrefour, StockX, Terabyte |
+| Challenge from Akamai **with status 200** | Zara |
+| Refusal attributed to Akamai (403) | Adidas, Magazine Luiza, Nike |
+| Refusal, protection not identified (403) | Pichau |
+| Normal page, protection present | Walmart (HUMAN and Akamai), Casas Bahia, Netshoes (Akamai) |
+
+So `diagnose.py` keeps two facts apart: a protection is *present* when its cookie or script comes with a normal page,
+and it *acted* when the page is its own. Ten of these responses, cut down, are in the tests.
+
+The project identifies protections; it does not get around them. A store that refuses twice in a row is left alone
+until the next run. That is why Carrefour, whose reader works on saved pages, is not in the results: it answers this client with
+a challenge.
+
+## Do the readers really notice?
+
+Fixed pages in a test only prove that the reader works on the day they were saved. So `tests/test_mutations.py`
+takes 16 real pages and damages them one element, one amount or one JSON value at a time:
+
+- 16,880 damaged pages
+- 2,766 refused, and the others read exactly as before
+- 2 silent errors, both of them the same gap: Dafiti shows a sold-out size in a single place, and without it the
+  size is missing from the result. No price is affected
+
+This test found real errors while the readers were being written: a missing seller read as "sold out", and a card
+price that came from one place only.
+
+## Usage
+
+Python 3.12 or later.
+
+```bash
+pip install -e ".[dev]"
+
+price-witness track kabum dafiti --count 20      # random products from the sitemaps
+price-witness pairs panvel epoca --count 30      # products that look the same in two stores
+price-witness collect                            # read all of them once; run it again to build the history
+price-witness report
+```
+
+```
+14 products on sale in more than one store, by barcode; 12 from the same seller in all
+
+00079625019940  Real Techniques Kit - 2 Esponjas para Pó Kit
+    R$    113.05  epoca      sold by Época Cosméticos, R$ 119.00 by card
+    R$    119.00  panvel     sold by Época Cosméticos
+```
+
+`pairs` uses the words in the address only to choose what to read. Whether two pages are the same product is decided
+by the barcode, with its check digit verified; codes that a store made up for internal use are ignored.
+
+To add a store, write a `read(html) -> list[Offer]` that uses the helpers in `stores/base.py`, add it to `STORES`,
+and save a page with `scripts/slim.py`. The mutation test then covers it with no extra code.
+
+## Limits
+
+- The history is as good as the schedule that runs `collect`; there is no scheduler here.
+- Prices are for a visitor who did not log in or inform a postal code. Panvel uses a default one, in Porto Alegre.
+  Shipping is not included.
+- Outside Panvel, the seller's name comes from one place on the page.
+- KaBuM! and Dafiti do not publish a barcode, so they are not compared with other stores.
+- When KaBuM! offers a single card payment, the page shows a third price; the card price is then left empty.
+- Dafiti serves two page layouts, and only one is read; the other is reported as `layout_changed`. In an earlier run,
+  11 of the 18 addresses drawn from its sitemap answered 404.
+- A product sold only in physical stores (`InStoreOnly`) is reported as `layout_changed`.
+- `robots.txt` is respected, and a store whose `robots.txt` cannot be read is not collected.
+
+## License
+
+MIT

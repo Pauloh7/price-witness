@@ -1,0 +1,123 @@
+# price-witness
+
+*[Read in English](README.md)*
+
+Um monitor de preços de cinco lojas brasileiras que só registra um preço quando **duas partes da página concordam**, e
+que nunca confunde um bloqueio com produto esgotado.
+
+Um scraper que quebra fazendo barulho é fácil de consertar. O que sai caro é o que continua rodando e grava um número
+errado: preço zero, o preço de outro tamanho, "esgotado" porque um seletor não achou nada. Aqui toda página termina em
+um de sete vereditos, e só o `ok` grava ofertas:
+
+| Veredito | Significado |
+|---|---|
+| `ok` | Preço, estoque e vendedor foram lidos e confirmados |
+| `layout_changed` | A página veio, mas as partes discordam ou falta algo esperado |
+| `challenge` | Uma proteção contra robôs respondeu no lugar da loja, com um teste |
+| `blocked` | O pedido foi recusado |
+| `not_found`, `site_error`, `fetch_error` | 404 ou 410, outro erro HTTP, sem resposta |
+
+## O que ele encontrou
+
+Rodado em 23/12/2026: 135 produtos sorteados ou em pares, um pedido a cada 3 segundos por loja.
+
+| Loja | Páginas | Lidas | Onde estão as duas testemunhas |
+|---|---|---|---|
+| Panvel | 30 | 30 | JSON-LD, estado da página, preço exibido |
+| Época Cosméticos | 30 | 30 | estado da página, bloco exibido para cada tamanho |
+| KaBuM! | 25 | 25 | JSON-LD, estado da página, preço exibido |
+| Dafiti | 25 | 25 | microdados, preço exibido, botões de tamanho |
+| Decathlon | 25 | 24 | JSON-LD, estado da página |
+
+A página recusada, de um kit, tinha dois códigos de barras diferentes.
+
+**O mesmo produto em duas lojas era quase sempre do mesmo vendedor.** Panvel e Época tinham 14 produtos em comum à
+venda, casados pelo código de barras. Em 12 deles, quem vendia no site da Panvel era a própria Época. Nos 12, o preço na
+Panvel era igual, até o centavo, ao preço no cartão da Época, enquanto o site da Época cobrava 5% menos no PIX.
+
+**Um produto tem dois preços.** O preço no cartão era maior que o do PIX em 20 das 24 ofertas em estoque da KaBuM!, e em
+13 das 63 da Decathlon. Na Decathlon, o JSON-LD traz o preço no PIX e o estado da página traz o do cartão com o nome
+`price`. Um monitor que pega um de cada loja compara coisas diferentes, por isso os dois são gravados.
+
+**Produto esgotado tem uma cara em cada loja.** O JSON-LD do Carrefour informa preço 0. A meta tag da Época manteve o
+preço de um tamanho que tinha acabado. A Dafiti deixa o texto "Produto Esgotado" escondido no HTML dos produtos que
+estão à venda. A Panvel tira a oferta do JSON-LD.
+
+## Quem respondeu: a loja ou a proteção contra robôs?
+
+O código de status não basta. Isto é o que 15 lojas responderam a um cliente HTTP simples em 23/12/2026:
+
+| O que voltou | Lojas |
+|---|---|
+| Desafio da DataDome (403) | Etsy, Leroy Merlin |
+| Desafio da HUMAN, antiga PerimeterX (429) | Wayfair |
+| Desafio da Kasada (429) | Chewy |
+| Desafio da Cloudflare (403) | Carrefour, StockX, Terabyte |
+| Desafio da Akamai **com status 200** | Zara |
+| Recusa atribuída à Akamai (403) | Adidas, Magazine Luiza, Nike |
+| Recusa, proteção não identificada (403) | Pichau |
+| Página normal, proteção presente | Walmart (HUMAN e Akamai), Casas Bahia, Netshoes (Akamai) |
+
+Por isso o `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página
+normal, e *agiu* quando a página é dela. Dez dessas respostas, reduzidas, estão nos testes.
+
+O projeto identifica as proteções, não as contorna. Uma loja que recusa duas vezes seguidas é deixada em paz até a
+próxima rodada. É por isso que o Carrefour, cujo leitor funciona nas páginas salvas, não está nos resultados: ele
+responde a este cliente com um desafio.
+
+## Os leitores percebem mesmo?
+
+Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
+16 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
+
+- 16.880 páginas estragadas
+- 2.766 recusadas, e as outras lidas exatamente como antes
+- 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
+  some do resultado. Nenhum preço é afetado
+
+Esse teste achou erros reais enquanto os leitores eram escritos: vendedor ausente lido como "esgotado", e um preço no
+cartão que vinha de um lugar só.
+
+## Uso
+
+Python 3.12 ou mais novo.
+
+```bash
+pip install -e ".[dev]"
+
+price-witness track kabum dafiti --count 20      # produtos sorteados dos sitemaps
+price-witness pairs panvel epoca --count 30      # produtos que parecem iguais em duas lojas
+price-witness collect                            # lê todos uma vez; rode de novo para formar o histórico
+price-witness report
+```
+
+```
+14 products on sale in more than one store, by barcode; 12 from the same seller in all
+
+00079625019940  Real Techniques Kit - 2 Esponjas para Pó Kit
+    R$    113.05  epoca      sold by Época Cosméticos, R$ 119.00 by card
+    R$    119.00  panvel     sold by Época Cosméticos
+```
+
+O `pairs` usa as palavras do endereço só para escolher o que ler. Quem decide se as duas páginas são do mesmo produto é
+o código de barras, com o dígito verificador conferido; códigos que a loja criou para uso interno são ignorados.
+
+Para incluir uma loja, escreva um `read(html) -> list[Offer]` com as funções de `stores/base.py`, coloque-o em `STORES`
+e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas passa a cobri-la sem código novo.
+
+## Limites
+
+- O histórico depende da frequência com que o `collect` roda; não há agendador aqui.
+- Os preços são os de um visitante sem login e sem CEP informado. A Panvel usa um CEP padrão, de Porto Alegre. O frete
+  não está incluído.
+- Fora da Panvel, o nome do vendedor vem de um lugar só da página.
+- KaBuM! e Dafiti não publicam código de barras, então não são comparadas com outras lojas.
+- Quando a KaBuM! oferece um pagamento único no cartão, a página mostra um terceiro preço; o preço no cartão fica vazio.
+- A Dafiti serve dois layouts de página, e só um é lido; o outro sai como `layout_changed`. Numa rodada anterior, 11 dos
+  18 endereços sorteados do sitemap dela responderam 404.
+- Produto vendido só em loja física (`InStoreOnly`) sai como `layout_changed`.
+- O `robots.txt` é respeitado, e loja cujo `robots.txt` não pode ser lido não é coletada.
+
+## Licença
+
+MIT

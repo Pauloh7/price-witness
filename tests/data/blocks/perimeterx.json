@@ -1,0 +1,12 @@
+{
+ "site": "wayfair.com",
+ "saved_on": "2026-12-23",
+ "status": 429,
+ "headers": {
+  "server": "cloudflare"
+ },
+ "cookies": [
+  "_pxhd"
+ ],
+ "excerpts": "content=\"px-captcha\"\n<title>Access to this page has been denied</title>\nwindow._pxAppId = "
+}

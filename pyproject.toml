@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "price-witness"
+version = "0.1.0"
+description = "E-commerce price monitor that only records a price when two parts of the page agree, and tells a block from a sold-out product."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28,<1", "parsel>=1.9,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-cov>=7", "pytest-xdist>=3", "ruff>=0.14", "mypy>=1.18"]
+
+[project.scripts]
+price-witness = "price_witness.cli:main"
+
+[tool.setuptools]
+packages = ["price_witness", "price_witness.stores"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "C4", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+packages = ["price_witness"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

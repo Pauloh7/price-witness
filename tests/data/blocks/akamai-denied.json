@@ -1,0 +1,15 @@
+{
+ "site": "nike.com.br",
+ "saved_on": "2026-12-23",
+ "status": 403,
+ "headers": {
+  "server": "AkamaiGHost"
+ },
+ "cookies": [
+  "_abck",
+  "bm_s",
+  "bm_so",
+  "bm_sz"
+ ],
+ "excerpts": "Access Denied\nerrors&#46;edgesuite&#46;net"
+}

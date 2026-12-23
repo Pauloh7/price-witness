@@ -1,0 +1,110 @@
+import re
+from decimal import Decimal
+
+import pytest
+
+from price_witness.models import LayoutChanged, Offer
+from price_witness.stores import STORES
+from price_witness.stores.base import available, brl, gtin, number
+from tests.conftest import PAGES, store_of
+
+# Typed by hand from the pages, not copied from the readers' output.
+# page: (offers, in stock, cash price, card price, seller, barcode) of the first offer
+EXPECTED = {
+    "panvel-discount": (1, 1, "113.59", None, "Panvel", "07896083400607"),
+    "panvel-pack-price": (1, 1, "16.99", None, "Panvel", "07893189118184"),
+    "panvel-partner": (1, 1, "119.00", None, "Época Cosméticos", "00079625019940"),
+    "epoca-marketplace": (1, 1, "69.90", "69.90", "Evas Perfumaria", "07898606745967"),
+    "epoca-size-sold-out": (2, 1, "236.54", "248.99", "Época Cosméticos", "08411061081006"),
+    "epoca-three-sizes": (3, 3, "507.59", "534.31", "Época Cosméticos", "03423222108250"),
+    "kabum-pix-and-card": (1, 1, "429.99", "477.77", "KaBuM!", None),
+    "decathlon-upc": (1, 1, "135.99", "135.99", None, "00194979033661"),
+}
+
+
+@pytest.mark.parametrize("name", EXPECTED)
+def test_first_offer(name: str) -> None:
+    total, in_stock, price, card, seller, code = EXPECTED[name]
+    offers = STORES[store_of(name)].read(PAGES[name])
+    assert (len(offers), sum(o.in_stock for o in offers)) == (total, in_stock)
+    first = offers[0]
+    assert (first.price, first.gtin) == (Decimal(price), code)
+    assert first.card_price == (Decimal(card) if card else None)
+    assert seller in (first.seller, None)
+
+
+def test_pix_and_card_prices_are_not_mixed() -> None:
+    offers = [o for o in STORES["decathlon"].read(PAGES["decathlon-pix-and-card"]) if o.in_stock]
+    assert {(o.price, o.card_price) for o in offers} == {(Decimal("142.49"), Decimal("149.99"))}
+
+
+@pytest.mark.parametrize("name", [n for n in PAGES if n.endswith("-sold-out") and "size" not in n])
+def test_sold_out(name: str) -> None:
+    (offer,) = STORES[store_of(name)].read(PAGES[name])
+    assert (offer.in_stock, offer.price, offer.card_price) == (False, None, None)
+
+
+def test_price_meta_tag_of_a_sold_out_size_is_ignored() -> None:
+    page = PAGES["epoca-size-sold-out"]
+    assert re.search(r'product:price:amount" content="169"', page)
+    assert all(o.price != Decimal(169) for o in STORES["epoca"].read(page))
+
+
+def test_sold_out_is_not_a_price_of_zero() -> None:
+    page = PAGES["carrefour-sold-out"]
+    assert '"price": 0' in page
+    (offer,) = STORES["carrefour"].read(page)
+    assert not offer.in_stock and offer.price is None
+
+
+@pytest.mark.parametrize("name", ["decathlon-size-sold-out", "dafiti-size-sold-out", "epoca-size-sold-out"])
+def test_each_size_has_its_own_stock(name: str) -> None:
+    offers = STORES[store_of(name)].read(PAGES[name])
+    assert {o.in_stock for o in offers} == {True, False}
+    assert all((o.price is None) != o.in_stock for o in offers)
+
+
+def test_a_store_only_product_is_refused() -> None:
+    page = PAGES["panvel-discount"].replace("schema.org/InStock", "schema.org/InStoreOnly")
+    with pytest.raises(LayoutChanged, match="InStoreOnly"):
+        STORES["panvel"].read(page)
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_another_page_is_never_read_as_a_product(name: str) -> None:
+    for page in ("", "<html></html>", "<h1>Produto esgotado</h1>"):
+        with pytest.raises(LayoutChanged):
+            STORES[store_of(name)].read(page)
+
+
+@pytest.mark.parametrize("text", ["", "2.399,99", "R$ 2399", "R$ 1.23,00", "US$ 10,00", "ou 3x de R$ 10,00"])
+def test_brl_refuses(text: str) -> None:
+    with pytest.raises(LayoutChanged):
+        brl(text)
+
+
+def test_brl_and_number() -> None:
+    assert brl("R$ 2.399,99") == number("2399.99") == number(2399.99) == Decimal("2399.99")
+    for bad in (None, True, "1.999", "NaN", "abc", 10.123):
+        with pytest.raises(LayoutChanged):
+            number(bad)
+
+
+def test_availability_is_a_closed_list() -> None:
+    assert available("https://schema.org/InStock") and not available("http://schema.org/OutOfStock")
+    for bad in (None, "", "InStock", "https://schema.org/PreOrder", "https://schema.org/LimitedAvailability"):
+        with pytest.raises(LayoutChanged):
+            available(bad)
+
+
+def test_gtin() -> None:
+    assert gtin("7896083400607") == "07896083400607"
+    assert gtin("7896083400608") is None  # wrong check digit
+    assert gtin("2000000000015") is None  # internal code
+    assert gtin("0000000000000") is None and gtin(None) is None and gtin("ABC") is None
+
+
+def test_offer_refuses_contradictions() -> None:
+    for in_stock, price in ((True, None), (True, Decimal(0)), (False, Decimal(10))):
+        with pytest.raises(LayoutChanged):
+            Offer(store="x", sku="1", name="n", in_stock=in_stock, price=price, seller="s" if in_stock else None)

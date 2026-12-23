@@ -1,0 +1,13 @@
+{
+ "site": "chewy.com",
+ "saved_on": "2026-12-23",
+ "status": 429,
+ "headers": {
+  "x-kpsdk-r": "1-AA"
+ },
+ "cookies": [
+  "KP_UIDz",
+  "KP_UIDz-ssn"
+ ],
+ "excerpts": "window.KPSDK={}"
+}

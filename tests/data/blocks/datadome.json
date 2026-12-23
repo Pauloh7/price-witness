@@ -1,0 +1,14 @@
+{
+ "site": "etsy.com",
+ "saved_on": "2026-12-23",
+ "status": 403,
+ "headers": {
+  "server": "DataDome",
+  "x-datadome": "protected",
+  "x-dd-b": "2"
+ },
+ "cookies": [
+  "datadome"
+ ],
+ "excerpts": "<title>etsy.com</title>\nvar dd={\nhttps://ct.captcha-delivery.com/c.js"
+}

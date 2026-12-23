@@ -1,0 +1,13 @@
+{
+ "site": "leroymerlin.com.br",
+ "saved_on": "2026-12-23",
+ "status": 403,
+ "headers": {
+  "x-datadome": "protected",
+  "x-dd-b": "2"
+ },
+ "cookies": [
+  "datadome"
+ ],
+ "excerpts": "<title>leroymerlin.com.br</title>\nvar dd={\nhttps://ct.captcha-delivery.com/c.js"
+}

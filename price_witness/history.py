@@ -1,0 +1,114 @@
+"""SQLite history. A failed reading is stored as a failure, never as a price or as sold out."""
+
+import sqlite3
+from collections.abc import Iterable
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+from price_witness.models import Offer, Verdict
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS product (
+    store TEXT NOT NULL, url TEXT NOT NULL, added_at TEXT NOT NULL,
+    PRIMARY KEY (store, url)
+) STRICT;
+CREATE TABLE IF NOT EXISTS reading (
+    id INTEGER PRIMARY KEY, store TEXT NOT NULL, url TEXT NOT NULL, read_at TEXT NOT NULL,
+    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, reason TEXT
+) STRICT;
+CREATE TABLE IF NOT EXISTS offer (
+    reading_id INTEGER NOT NULL REFERENCES reading (id), sku TEXT NOT NULL, name TEXT NOT NULL,
+    variant TEXT, gtin TEXT, seller TEXT, in_stock INTEGER NOT NULL,
+    cents INTEGER, card_cents INTEGER,
+    PRIMARY KEY (reading_id, sku),
+    CHECK (card_cents >= cents),
+    CHECK ((in_stock = 1 AND cents > 0) OR (in_stock = 0 AND cents IS NULL))
+) STRICT;
+CREATE INDEX IF NOT EXISTS idx_offer_gtin ON offer (gtin);
+"""
+
+# The last good reading of each address, so a block today does not erase what was known.
+LATEST = """
+SELECT r.store, r.url, r.read_at, o.* FROM offer o JOIN reading r ON r.id = o.reading_id
+WHERE r.id IN (SELECT MAX(id) FROM reading WHERE verdict = 'ok' GROUP BY store, url)
+"""
+
+
+class History:
+    def __init__(self, path: Path | str) -> None:
+        self.path = path
+        self.db = sqlite3.connect(path, timeout=30)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self.db.close()
+
+    def track(self, store: str, urls: Iterable[str], now: datetime) -> int:
+        with self.db:
+            rows = [(store, url, now.isoformat()) for url in urls]
+            before = self.db.total_changes
+            self.db.executemany("INSERT OR IGNORE INTO product VALUES (?, ?, ?)", rows)
+            return self.db.total_changes - before
+
+    def tracked(self, store: str) -> list[str]:
+        rows = self.db.execute("SELECT url FROM product WHERE store = ? ORDER BY url", (store,))
+        return [row["url"] for row in rows]
+
+    def save(
+        self,
+        store: str,
+        url: str,
+        now: datetime,
+        verdict: Verdict,
+        offers: list[Offer],
+        status: int | None = None,
+        protection: str | None = None,
+        present: Iterable[str] = (),
+        reason: str | None = None,
+    ) -> None:
+        if (verdict is Verdict.OK) != bool(offers):
+            raise ValueError(f"{verdict} with {len(offers)} offers")
+        with self.db:
+            reading = self.db.execute(
+                "INSERT INTO reading (store, url, read_at, verdict, http_status, protection, present, reason)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (store, url, now.isoformat(), verdict, status, protection, ", ".join(present), reason),
+            ).lastrowid
+            self.db.executemany(
+                "INSERT INTO offer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        reading,
+                        o.sku,
+                        o.name,
+                        o.variant,
+                        o.gtin,
+                        o.seller,
+                        o.in_stock,
+                        _cents(o.price),
+                        _cents(o.card_price),
+                    )
+                    for o in offers
+                ],
+            )
+
+    def summary(self) -> list[sqlite3.Row]:
+        """The latest reading of each address, counted by store, verdict and protection."""
+        return self.db.execute(
+            "SELECT store, verdict, protection, COUNT(*) AS pages FROM reading"
+            " WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
+            " GROUP BY store, verdict, protection ORDER BY store, pages DESC"
+        ).fetchall()
+
+    def same_product(self) -> list[tuple[str, list[sqlite3.Row]]]:
+        """Products on sale in two or more stores, matched by barcode and never by name."""
+        groups: dict[str, list[sqlite3.Row]] = {}
+        for row in self.db.execute(LATEST + " AND o.gtin IS NOT NULL AND o.in_stock = 1 ORDER BY o.cents, r.store"):
+            groups.setdefault(row["gtin"], []).append(row)
+        return [(code, rows) for code, rows in sorted(groups.items()) if len({r["store"] for r in rows}) > 1]
+
+
+def _cents(price: Decimal | None) -> int | None:
+    return None if price is None else int(price * 100)

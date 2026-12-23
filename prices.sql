@@ -51,7 +51,6 @@ INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/camiseta-mi
 INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/camiseta-sporstyle-under-armour-icon-tee-2145951290/p','2026-12-23T19:31:35.062628+00:00');
 INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/trofeu-vitoria-400981-78cm-2145995754/p','2026-12-23T19:31:35.062628+00:00');
 INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/bola-de-futsal-umbro-sala-v-league-2145904761/p','2026-12-23T19:31:35.062628+00:00');
-INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/kit-copo-termico-kids-unicornio-341ml---pote-termico-kids-sereia-284ml-%7C-contigo-2145756449/p','2026-12-23T19:31:35.062628+00:00');
 INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/par-camara-de-ar-700-x-25-38-bike-arisun-bico-fino-48-mm-2145344822/p','2026-12-23T19:31:35.062628+00:00');
 INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/raquete-de-tenis-de-mesa-dhs-classineta-h1006-ittf-approved-1-estrela-2145191343/p','2026-12-23T19:31:35.062628+00:00');
 INSERT INTO product VALUES('dafiti','https://www.dafiti.com.br/Tenis-Infantil-Molekinha-Casual-Rosa-15338969.html','2026-12-23T19:31:35.066627+00:00');
@@ -250,7 +249,6 @@ INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/640749/wate
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/1038616/placa-mae-msi-pro-h810m-e-intel-lga1851-ddr5-preto-proh810me','2026-12-23T20:02:01.579386+00:00');
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/496108/memoria-ram-kingston-fury-renegade-rgb-32gb-4x8gb-ddr4-3200mhz-cl16-preto-kf432c16rb2ak4-32','2026-12-23T20:02:01.579386+00:00');
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/378412/processador-amd-ryzen-9-7900x-4-7ghz-5-6ghz-max-turbo-cache-76mb-12-nucleos-24-threads-am5-com-video-integrado-100-100000589wof-','2026-12-23T20:02:01.579386+00:00');
-INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/1061523/ssd-externo-sandisk-extreme-v2-500gb-nvme-usb-c-leitura-1050mb/s-gravacao-1000mb/s-preto-sdssde70-500g-g25','2026-12-23T20:02:01.579386+00:00');
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/508350/water-cooler-gigabyte-aorus-360-ice-rgb-360mm-amd-intel-com-display-lcd-branco-gp-aorus-waterforce-x-ii-360-ice','2026-12-23T20:02:01.579386+00:00');
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/953925/ssd-kingston-portatil-2tb-usb-3-2-gen-2-leitura-1050-mb-s-gravacao-950-mb-s-spsd-2tb','2026-12-23T20:02:01.579386+00:00');
 INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/542130/ssd-corsair-mp700-pro-4tb-m-2-2280-pcie-5-0-x4-nvme-leitura-12400-mb-s-gravacao-11800-mb-s-preto-cssd-f4000gbmp700pnh','2026-12-23T20:02:01.579386+00:00');
@@ -398,6 +396,8 @@ INSERT INTO product VALUES('drogariasp','https://www.drogariasaopaulo.com.br/son
 INSERT INTO product VALUES('drogariasp','https://www.drogariasaopaulo.com.br/cadeira-de-rodas-agile-com-elevacao-de-pernas-vermelha-44cm-999868715/p','2026-12-23T22:28:03.810796+00:00');
 INSERT INTO product VALUES('drogariasp','https://www.drogariasaopaulo.com.br/medicube-kojic-acid-turmeric-vita-eye-gel-serum-para-area-dos-olhos-30ml-1783g10286x2m180/p','2026-12-23T22:28:03.810796+00:00');
 INSERT INTO product VALUES('drogariasp','https://www.drogariasaopaulo.com.br/jean-paul-gaultier-la-belle-paradise-garden-eau-de-parfum-perfume-feminino-17b95s5w444005021omn795544400642/p','2026-12-23T22:28:03.810796+00:00');
+INSERT INTO product VALUES('kabum','https://www.kabum.com.br/produto/1067168/monitor-gamer-tcl-24g54-24-full-hd-mini-led-100hz-hdr-450-branco-24g54','2026-12-23T23:06:32.270492+00:00');
+INSERT INTO product VALUES('decathlon','https://www.decathlon.com.br/tenis-feminino-de-corrida-estrada-kipride-gravel-bege-9019963-kiprun/p','2026-12-23T23:06:32.274000+00:00');
 CREATE TABLE reading (
     id INTEGER PRIMARY KEY, store TEXT NOT NULL, url TEXT NOT NULL, read_at TEXT NOT NULL,
     verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, reason TEXT
@@ -2303,6 +2303,8 @@ INSERT INTO reading VALUES(1898,'panvel','https://www.panvel.com/panvel/wella-pr
 INSERT INTO reading VALUES(1899,'panvel','https://www.panvel.com/panvel/wella-professionals-nutricurls-kit-shampoo-mascara/p-10047346','2026-12-23T23:00:31.857584+00:00','ok',200,NULL,'akamai bot manager',NULL);
 INSERT INTO reading VALUES(1900,'panvel','https://www.panvel.com/panvel/wella-professionals-ultimate-repair-kit-shampoo-condicionador-kit/p-10057834','2026-12-23T23:00:35.640446+00:00','ok',200,NULL,'akamai bot manager',NULL);
 INSERT INTO reading VALUES(1901,'panvel','https://www.panvel.com/panvel/wella-professionals-ultimate-repair-kit-shampoo-condicionador-mascara-kit/p-10060491','2026-12-23T23:00:39.749031+00:00','ok',200,NULL,'akamai bot manager',NULL);
+INSERT INTO reading VALUES(1902,'kabum','https://www.kabum.com.br/produto/1067168/monitor-gamer-tcl-24g54-24-full-hd-mini-led-100hz-hdr-450-branco-24g54','2026-12-23T23:06:50.266641+00:00','ok',200,NULL,'akamai bot manager',NULL);
+INSERT INTO reading VALUES(1903,'decathlon','https://www.decathlon.com.br/tenis-feminino-de-corrida-estrada-kipride-gravel-bege-9019963-kiprun/p','2026-12-23T23:06:52.014590+00:00','ok',200,NULL,'',NULL);
 CREATE TABLE offer (
     reading_id INTEGER NOT NULL REFERENCES reading (id), sku TEXT NOT NULL, name TEXT NOT NULL,
     variant TEXT, gtin TEXT, seller TEXT, in_stock INTEGER NOT NULL,
@@ -5519,6 +5521,12 @@ INSERT INTO offer VALUES(1898,'10052998','Wella Professionals Nutricurls Kit –
 INSERT INTO offer VALUES(1899,'10047346','Wella Professionals Nutricurls Kit – Shampoo + Máscara',NULL,NULL,NULL,0,NULL,NULL);
 INSERT INTO offer VALUES(1900,'10057834','Wella Professionals Ultimate Repair Kit Shampoo + Condicionador Kit',NULL,NULL,'Época Cosméticos',1,61823,NULL);
 INSERT INTO offer VALUES(1901,'10060491','Wella Professionals Ultimate Repair Kit - Shampoo + Condicionador + Máscara Kit',NULL,NULL,'Época Cosméticos',1,96088,NULL);
+INSERT INTO offer VALUES(1902,'1067168','Monitor Gamer TCL 24G54 24", Full HD, Mini LED, 100Hz, HDR 450, Branco - 24G54',NULL,NULL,'KaBuM!',1,69999,77777);
+INSERT INTO offer VALUES(1903,'5916357','Tênis Feminino de Corrida Estrada Kipride Gravel Kiprun Bege','35 BR','03608431041059','Iguasport LTDA',1,56999,59999);
+INSERT INTO offer VALUES(1903,'5916358','Tênis Feminino de Corrida Estrada Kipride Gravel Kiprun Bege','36 BR','03608431041066','Iguasport LTDA',1,56999,59999);
+INSERT INTO offer VALUES(1903,'5916362','Tênis Feminino de Corrida Estrada Kipride Gravel Kiprun Bege','37 BR','03608431041103','Iguasport LTDA',1,56999,59999);
+INSERT INTO offer VALUES(1903,'5916363','Tênis Feminino de Corrida Estrada Kipride Gravel Kiprun Bege','38 BR','03608431041318','Iguasport LTDA',1,56999,59999);
+INSERT INTO offer VALUES(1903,'5916364','Tênis Feminino de Corrida Estrada Kipride Gravel Kiprun Bege','39 BR','03608431041325','Iguasport LTDA',1,56999,59999);
 CREATE TABLE visit (
     id INTEGER PRIMARY KEY, site TEXT NOT NULL, url TEXT NOT NULL, seen_at TEXT NOT NULL,
     verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, evidence TEXT

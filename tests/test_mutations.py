@@ -69,7 +69,9 @@ def leaves(node: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[Any, ...]]:
 
 def data(page: str) -> Iterator[tuple[str, str]]:
     """Each value of each JSON block removed, nulled, emptied or, for flags, flipped."""
-    for script in re.finditer(r"(<script[^>]*>(?:window\.pageData=)?)(\{.*?\}|\[.*?\])(;?</script>)", page, re.S):
+    before = r"window\.pageData=|var skuJson_0 = |vtex\.events\.addData\("
+    block = rf"(<script[^>]*>(?:{before})?)(\{{.*?\}}|\[.*?\])(\)?;?</script>)"
+    for script in re.finditer(block, page, re.S):
         original = json.loads(script[2])
         for path in leaves(original):
             for how in ("remove", "null", "empty", "flip"):

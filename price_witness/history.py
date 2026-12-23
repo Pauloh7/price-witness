@@ -1,6 +1,7 @@
 """SQLite history. A failed reading is stored as a failure, never as a price or as sold out."""
 
 import sqlite3
+import unicodedata
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -173,6 +174,17 @@ class History:
         for row in self.db.execute(LATEST + " AND o.gtin IS NOT NULL AND o.in_stock = 1 ORDER BY o.cents, r.store"):
             groups.setdefault(row["gtin"], []).append(row)
         return [(code, rows) for code, rows in sorted(groups.items()) if len({r["store"] for r in rows}) > 1]
+
+
+def one_seller(rows: Iterable[sqlite3.Row]) -> bool:
+    """Whether all the offers have the same seller. Stores write one name with other capitals and accents."""
+
+    def plain(name: str | None) -> str:
+        letters = unicodedata.normalize("NFKD", name or "")
+        return " ".join("".join(c for c in letters if not unicodedata.combining(c)).casefold().split())
+
+    names = {plain(row["seller"]) for row in rows}
+    return len(names) == 1 and names != {""}
 
 
 def _cents(price: Decimal | None) -> int | None:

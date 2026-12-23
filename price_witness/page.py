@@ -2,13 +2,15 @@
 
 import sqlite3
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date
 from html import escape
 
-from price_witness.history import History
+from price_witness.history import History, one_seller
 
 NAMES = {
     "panvel": "Panvel",
+    "drogariasp": "Drogaria São Paulo",
     "epoca": "Época Cosméticos",
     "kabum": "KaBuM!",
     "dafiti": "Dafiti",
@@ -47,6 +49,7 @@ bypassed. The same store may answer in another way on another visit.
 """
 SOURCE = "https://github.com/Pauloh7/price-witness"
 MAX_DAYS = 30
+MAX_PAIRS = 40
 MAX_CHANGES = 40
 
 CSS = """
@@ -77,7 +80,8 @@ a{color:inherit;text-underline-offset:3px}
 .days .mid{background:var(--mid);height:14px;align-self:end}.days .bad{background:var(--bad);height:7px;align-self:end}
 .days .none{background:var(--line);height:7px;align-self:end}
 small{font-size:13px;color:var(--soft);display:block}
-@media(max-width:640px){.drop{display:none}table{font-size:14px}
+@media(max-width:640px){.drop{display:none}table{font-size:14px}small{white-space:normal}td,th{padding-right:8px}
+td:first-child{overflow-wrap:anywhere}
 .pairs thead{display:none}.pairs tr{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:10px 0;
 border-bottom:1px solid var(--line)}
 .pairs td{border:0;padding:2px 10px 2px 0;text-align:left}.pairs td:first-child{grid-column:1/-1}
@@ -110,11 +114,22 @@ def _table(head: list[tuple[str, str]], rows: list[str], kind: str = "") -> str:
     )
 
 
-Pair = tuple[sqlite3.Row, sqlite3.Row]
+@dataclass(frozen=True)
+class Pair:
+    """The cheapest and the dearest store of a product."""
+
+    low: sqlite3.Row
+    high: sqlite3.Row
+    # All the stores that sell it have the same seller.
+    same_seller: bool
+
+    @property
+    def gap(self) -> float:
+        return float(1 - self.low["cents"] / self.high["cents"])
 
 
 def _pairs(history: History, today: str) -> list[Pair]:
-    """The cheapest and the dearest store of each product, when both were read on the last day."""
+    """Each product that was read on sale in two or more stores on the last day."""
     pairs = []
     for _, rows in history.same_product():
         fresh: dict[str, sqlite3.Row] = {}
@@ -123,21 +138,19 @@ def _pairs(history: History, today: str) -> list[Pair]:
                 fresh.setdefault(row["store"], row)
         if len(fresh) > 1:
             offers = list(fresh.values())
-            pairs.append((offers[0], offers[-1]))
+            pairs.append(Pair(offers[0], offers[-1], one_seller(offers)))
     return pairs
 
 
 def _comparison(pairs: list[Pair]) -> str:
-    def gap(pair: Pair) -> float:
-        return float(1 - pair[0]["cents"] / pair[1]["cents"])
-
-    widest = max((gap(p) for p in pairs), default=0) or 1
+    ordered = sorted(pairs, key=lambda pair: pair.gap, reverse=True)
+    widest = ordered[0].gap or 1
     rows = []
-    for low, high in sorted(pairs, key=gap, reverse=True):
-        share = gap((low, high))
+    for pair in ordered[:MAX_PAIRS]:
+        low, high, share = pair.low, pair.high, pair.gap
         sellers = (
             f"{escape(low['seller'])}, in both"
-            if low["seller"] == high["seller"]
+            if one_seller((low, high))
             else f"{escape(low['seller'])}; {escape(high['seller'])}"
         )
         rows.append(
@@ -147,7 +160,8 @@ def _comparison(pairs: list[Pair]) -> str:
             f'<td class="gap"><i style="width:{share / widest * 60:.1f}%"></i>{share:.1%}</td></tr>'
         )
     head = [("Product", ""), ("Cheapest", "n"), ("Dearest", "n"), ("Difference", "gap")]
-    return _table(head, rows, "pairs")
+    more = f"<p>The {MAX_PAIRS} widest differences of {len(pairs)} are listed.</p>" if len(pairs) > MAX_PAIRS else ""
+    return more + _table(head, rows, "pairs")
 
 
 def _changes(history: History, first: str) -> str:
@@ -250,9 +264,9 @@ def _radar(visits: list[sqlite3.Row]) -> str:
 
 def _headline(pairs: list[Pair]) -> str:
     if not pairs:
-        return "What five Brazilian stores charge, checked twice"
-    same = sum(low["seller"] == high["seller"] for low, high in pairs)
-    return f"Of {len(pairs)} products on sale in two stores, {same} have the same seller in both"
+        return "What Brazilian stores charge, checked twice"
+    different = sum(not pair.same_seller for pair in pairs)
+    return f"Of {len(pairs)} products on sale in two or more stores, {different} have different sellers"
 
 
 def render(history: History) -> str:
@@ -288,10 +302,11 @@ parts of the store's page agree on it.</p>
 </dl>
 </div></header>
 <main>
-<h2>The same product in two stores</h2>
+<h2>The same product in different stores</h2>
 <p>Matched by barcode, never by name. The price is the one paid at once, by Pix when the store offers a discount for
-it. Shipping is not included. These products are a sample, not the stores' catalogues.</p>
-{_comparison(pairs) if pairs else "<p>No product was on sale in two stores on this day.</p>"}
+it. When three stores have the product, the cheapest and the dearest are shown. Shipping is not included. These
+products are a sample, not the stores' catalogues.</p>
+{_comparison(pairs) if pairs else "<p>No product was on sale in two or more stores on this day.</p>"}
 <h2>What changed</h2>
 {_changes(history, first)}
 <h2>Did the stores answer?</h2>

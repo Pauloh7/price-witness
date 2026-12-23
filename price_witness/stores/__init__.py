@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from price_witness.models import Offer
-from price_witness.stores import carrefour, dafiti, decathlon, epoca, kabum, panvel
+from price_witness.stores import carrefour, dafiti, decathlon, drogariasp, epoca, kabum, panvel
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,12 @@ STORES = {
     "panvel": Store("www.panvel.com", "https://www.panvel.com/sitemap.xml", re.compile(r"/p-\d+$"), panvel.read),
     "epoca": Store(
         "www.epocacosmeticos.com.br", "https://www.epocacosmeticos.com.br/sitemap.xml", re.compile(r"/p$"), epoca.read
+    ),
+    "drogariasp": Store(
+        "www.drogariasaopaulo.com.br",
+        "https://www.drogariasaopaulo.com.br/sitemap.xml",
+        re.compile(r"/p$"),
+        drogariasp.read,
     ),
     "carrefour": Store(
         "www.carrefour.com.br", "https://www.carrefour.com.br/sitemap.xml", re.compile(r"/p$"), carrefour.read

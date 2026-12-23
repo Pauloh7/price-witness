@@ -2,7 +2,7 @@
 
 *[Read in English](README.md)*
 
-Um monitor de preços de cinco lojas brasileiras que só registra um preço quando **duas partes da página concordam**, e
+Um monitor de preços de seis lojas brasileiras que só registra um preço quando **duas partes da página concordam**, e
 que nunca confunde um bloqueio com produto esgotado.
 
 **[Veja os preços de hoje](https://pauloh7.github.io/price-witness/)**: uma página, em inglês, refeita todo dia com o
@@ -38,6 +38,14 @@ A página recusada, de um kit, tinha dois códigos de barras diferentes.
 venda, casados pelo código de barras. Em 12 deles, quem vendia no site da Panvel era a própria Época. Nos 12, o preço na
 Panvel era igual, até o centavo, ao preço no cartão da Época, enquanto o site da Época cobrava 5% menos no PIX.
 
+**Duas farmácias, muitas vezes um vendedor só, e mesmo assim dois preços.** A Drogaria São Paulo entrou mais tarde, em
+23/12/2026, com 60 produtos escolhidos porque o endereço se parece com um da Panvel. Os 60 foram lidos, e 45 estavam à
+venda nas duas lojas com o mesmo código de barras ([histórico das
+leituras](https://github.com/Pauloh7/price-witness/blob/data/prices.sql)). Em 25 dos 45 o vendedor era a mesma empresa
+nas duas lojas: 22 estavam mais baratos na Drogaria São Paulo, 3 custavam o mesmo e nenhum estava mais barato na Panvel.
+Nos outros 20, metade tinha diferença maior que 16%. O mesmo vendedor pode estar escrito de dois jeitos, como "Kassio
+Perfumaria" e "KASSIO PERFUMARIA", então os nomes são comparados sem maiúsculas nem acentos.
+
 **Um produto tem dois preços.** O preço no cartão era maior que o do PIX em 20 das 24 ofertas em estoque da KaBuM!, e em
 13 das 63 da Decathlon. Na Decathlon, o JSON-LD traz o preço no PIX e o estado da página traz o do cartão com o nome
 `price`. Um monitor que pega um de cada loja compara coisas diferentes, por isso os dois são gravados.
@@ -45,7 +53,9 @@ Panvel era igual, até o centavo, ao preço no cartão da Época, enquanto o sit
 **Produto esgotado tem uma cara em cada loja.** O JSON-LD do Carrefour informa preço 0. A meta tag da Época manteve o
 preço de um tamanho que tinha acabado. A Dafiti deixa o texto "Produto Esgotado" escondido no HTML dos produtos que
 estão à venda. A Panvel tira a oferta do JSON-LD ([página de teste](tests/data/pages/panvel-sold-out.html)), ou a mantém
-com preço e `OutOfStock` ([página de teste](tests/data/pages/panvel-priced-sold-out.html), lida em 23/12/2026).
+com preço e `OutOfStock` ([página de teste](tests/data/pages/panvel-priced-sold-out.html), lida em 23/12/2026). A
+Drogaria São Paulo mantém um preço de R$ 9.999.876,00 nos dados internos ([página de
+teste](tests/data/pages/drogariasp-sold-out.html)).
 
 ## Quem respondeu: a loja ou a proteção contra robôs?
 
@@ -81,10 +91,10 @@ responde a este cliente com um desafio.
 ## Os leitores percebem mesmo?
 
 Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
-16 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
+22 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
 
-- 16.880 páginas estragadas
-- 2.766 recusadas, e as outras lidas exatamente como antes
+- 19.560 páginas estragadas
+- 3.514 recusadas, e as outras lidas exatamente como antes
 - 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
   some do resultado. Nenhum preço é afetado
 
@@ -107,7 +117,7 @@ Python 3.12 ou mais novo.
 pip install -e ".[dev]"
 
 price-witness track kabum dafiti --count 20      # produtos sorteados dos sitemaps
-price-witness pairs panvel epoca --count 30      # produtos que parecem iguais em duas lojas
+price-witness pairs panvel drogariasp --count 30 # produtos que parecem iguais em duas lojas
 price-witness collect                            # lê todos uma vez; rode de novo para formar o histórico
 price-witness report
 price-witness radar                              # vê qual proteção responde em 15 lojas
@@ -136,7 +146,7 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
   geral.
 - Os preços são os de um visitante sem login e sem CEP informado. A Panvel usa um CEP padrão, de Porto Alegre. O frete
   não está incluído.
-- Fora da Panvel, o nome do vendedor vem de um lugar só da página.
+- Fora da Panvel e da Drogaria São Paulo, o nome do vendedor vem de um lugar só da página.
 - KaBuM! e Dafiti não publicam código de barras, então não são comparadas com outras lojas.
 - Quando a KaBuM! oferece um pagamento único no cartão, a página mostra um terceiro preço; o preço no cartão fica vazio.
 - A Dafiti serve dois layouts de página, e só um é lido; o outro sai como `layout_changed`. Numa rodada anterior, 11 dos

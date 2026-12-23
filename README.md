@@ -2,7 +2,7 @@
 
 *[Leia em português](README.pt-BR.md)*
 
-A price monitor for five Brazilian stores that records a price only when **two parts of the page agree on it**, and
+A price monitor for six Brazilian stores that records a price only when **two parts of the page agree on it**, and
 that never mistakes a block for a sold-out product.
 
 **[See today's prices](https://pauloh7.github.io/price-witness/)**: a page rebuilt every day from the collected history.
@@ -37,6 +37,13 @@ The page that was refused, a kit, had two different barcodes.
 matched by barcode. In 12 of them the seller on Panvel's site was Época itself. In all 12, Panvel's price was equal to
 the cent to Época's card price, while Época's own site charged 5% less by Pix.
 
+**Two pharmacies, often one seller, and still two prices.** Drogaria São Paulo was added later on 2026-12-23, with 60
+products chosen because their address looks like one of Panvel's. All 60 were read, and 45 were on sale in both stores
+with the same barcode ([history of the readings](https://github.com/Pauloh7/price-witness/blob/data/prices.sql)). In 25
+of the 45 the seller was the same company in both stores: 22 were cheaper at Drogaria São Paulo, 3 cost the same, and
+none was cheaper at Panvel. In the other 20, half differed by more than 16%. One seller may be written in two ways, such
+as "Kassio Perfumaria" and "KASSIO PERFUMARIA", so names are compared without capitals and accents.
+
 **One product has two prices.** The card price was higher than the Pix price in 20 of KaBuM!'s 24 offers in stock, and
 in 13 of Decathlon's 63. On Decathlon, the JSON-LD has the Pix price and the page state has the card price under the name `price`.
 A monitor that takes one from each store compares different things, so both are stored.
@@ -45,6 +52,8 @@ A monitor that takes one from each store compares different things, so both are 
 the price of a size that was gone. Dafiti has the words "Produto Esgotado" (sold out) hidden in the HTML of the products
 that are on sale. Panvel removes the offer from the JSON-LD ([test page](tests/data/pages/panvel-sold-out.html)), or
 keeps it with a price and `OutOfStock` ([test page](tests/data/pages/panvel-priced-sold-out.html), read on 2026-12-23).
+Drogaria São Paulo keeps a price of R$ 9,999,876.00 in the page state ([test
+page](tests/data/pages/drogariasp-sold-out.html)).
 
 ## Who answered: the store or its bot protection?
 
@@ -79,10 +88,10 @@ a challenge.
 ## Do the readers really notice?
 
 Fixed pages in a test only prove that the reader works on the day they were saved. So `tests/test_mutations.py`
-takes 16 real pages and damages them one element, one amount or one JSON value at a time:
+takes 22 real pages and damages them one element, one amount or one JSON value at a time:
 
-- 16,880 damaged pages
-- 2,766 refused, and the others read exactly as before
+- 19,560 damaged pages
+- 3,514 refused, and the others read exactly as before
 - 2 silent errors, both of them the same gap: Dafiti shows a sold-out size in a single place, and without it the
   size is missing from the result. No price is affected
 
@@ -105,7 +114,7 @@ Python 3.12 or later.
 pip install -e ".[dev]"
 
 price-witness track kabum dafiti --count 20      # random products from the sitemaps
-price-witness pairs panvel epoca --count 30      # products that look the same in two stores
+price-witness pairs panvel drogariasp --count 30 # products that look the same in two stores
 price-witness collect                            # read all of them once; run it again to build the history
 price-witness report
 price-witness radar                              # see which protection answers in 15 stores
@@ -134,7 +143,7 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
   overall.
 - Prices are for a visitor who did not log in or inform a postal code. Panvel uses a default one, in Porto Alegre.
   Shipping is not included.
-- Outside Panvel, the seller's name comes from one place on the page.
+- Outside Panvel and Drogaria São Paulo, the seller's name comes from one place on the page.
 - KaBuM! and Dafiti do not publish a barcode, so they are not compared with other stores.
 - When KaBuM! offers a single card payment, the page shows a third price; the card price is then left empty.
 - Dafiti serves two page layouts, and only one is read; the other is reported as `layout_changed`. In an earlier run,

@@ -13,7 +13,7 @@ import httpx
 from price_witness import page
 from price_witness.collect import Result, collect, product_urls
 from price_witness.fetch import Client
-from price_witness.history import History
+from price_witness.history import History, one_seller
 from price_witness.models import LayoutChanged
 from price_witness.pairs import suggest
 from price_witness.radar import visit_all
@@ -112,7 +112,7 @@ def report(history: History) -> None:
     for row in history.summary():
         print(f"{row['store']:10} {row['verdict']:15} {row['protection'] or '':20} {row['pages']}")
     matches = history.same_product()
-    same = sum(len({row["seller"] for row in rows}) == 1 for _, rows in matches)
+    same = sum(one_seller(rows) for _, rows in matches)
     print(f"\n{len(matches)} products on sale in more than one store, by barcode; {same} from the same seller in all")
     for code, rows in matches:
         print(f"\n{code}  {rows[0]['name']}")

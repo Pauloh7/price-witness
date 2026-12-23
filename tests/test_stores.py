@@ -18,6 +18,9 @@ EXPECTED = {
     "epoca-size-sold-out": (2, 1, "236.54", "248.99", "Época Cosméticos", "08411061081006"),
     "epoca-three-sizes": (3, 3, "507.59", "534.31", "Época Cosméticos", "03423222108250"),
     "kabum-pix-and-card": (1, 1, "429.99", "477.77", "KaBuM!", None),
+    "drogariasp-own": (1, 1, "62.41", None, "Drogaria São Paulo", "07896658039386"),
+    "drogariasp-partner": (1, 1, "253.00", None, "KASSIO PERFUMARIA", "06085010094977"),
+    "drogariasp-upc": (1, 1, "107.00", None, "KASSIO PERFUMARIA", "00309970126490"),
     "decathlon-upc": (1, 1, "135.99", "135.99", None, "00194979033661"),
 }
 
@@ -114,3 +117,10 @@ def test_a_space_after_the_seller_is_not_another_seller() -> None:
     page = PAGES["panvel-partner"].replace('"name": "Época Cosméticos"', '"name": "Época Cosméticos "')
     assert page != PAGES["panvel-partner"]
     assert STORES["panvel"].read(page) == STORES["panvel"].read(PAGES["panvel-partner"])
+
+
+def test_drogaria_sao_paulo_never_takes_the_price_of_a_sold_out_product() -> None:
+    page = PAGES["drogariasp-sold-out"]
+    assert '"bestPrice": 999987600' in page and "Produto Esgotado" in PAGES["drogariasp-own"]
+    with pytest.raises(LayoutChanged, match="stock"):
+        STORES["drogariasp"].read(page.replace('"available": false', '"available": true'))

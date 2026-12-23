@@ -18,6 +18,10 @@ KEEP = {
     "panvel": "//h1 | //span[contains(@class,'-price')] | //span[contains(@class,'installments')]"
     " | //*[@data-cy='product-unavailable' or @data-cy='seller-detail']",
     "epoca": "//h1 | //*[@data-snapshot-sku] | //meta[starts-with(@property,'product:')]",
+    "drogariasp": "//*[contains(@class,'productName') or contains(@class,'seller-name')]"
+    " | //*[contains(@class,'plugin-preco') or contains(@class,'unavailable-button')]"
+    " | //*[@itemtype='http://schema.org/Product']/meta[@itemprop='sku' or @itemprop='gtin13']"
+    " | //*[@itemtype='http://schema.org/Offer']",
     "carrefour": "//h1 | //span[contains(@class,'text-xl') or contains(@class,'text-lg')] | //p[contains(.,'Vendido')]"
     " | //p[contains(@class,'text-sm')][contains(.,'estoque')]",
     "kabum": "//h1 | //span[contains(@class,'text-2xl') or contains(@class,'line-through')]"
@@ -29,6 +33,13 @@ KEEP = {
 }
 DROP = re.compile(r"(?i)descri|image|review|token|video|breadcrumb|specification|benefits|photo|rating|menu|html")
 STATE = "window.pageData="
+PHARMACY = {
+    "var skuJson_0 = ": (
+        "productId name available skus sku skuname bestPrice spotPrice listPrice seller sellerId",
+        ";",
+    ),
+    "vtex.events.addData(": ("productId productEans productName productPriceFrom productPriceTo sellerId", ");"),
+}
 
 
 def cut(node: object) -> object:
@@ -70,6 +81,13 @@ def script(store: str, element: html.HtmlElement) -> str | None:
     if store == "decathlon" and STATE in text:
         data, _ = json.JSONDecoder().raw_decode(text, text.index(STATE) + len(STATE))
         return STATE + json.dumps({"items": cut(items(data))}, ensure_ascii=False) + ";"
+    for start, (keys, end) in PHARMACY.items() if store == "drogariasp" else ():
+        if start + "{" in text:
+            data, _ = json.JSONDecoder().raw_decode(text, text.index(start) + len(start))
+            data = {k: v for k, v in data.items() if k in keys.split()}
+            if "skus" in data:
+                data["skus"] = [{k: v for k, v in sku.items() if k in keys.split()} for sku in data["skus"]]
+            return start + json.dumps(data, ensure_ascii=False) + end
     return None
 
 

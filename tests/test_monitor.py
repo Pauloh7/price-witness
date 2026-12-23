@@ -206,14 +206,14 @@ def test_page_says_what_the_history_says() -> None:
     history.save("panvel", URL, NOW, Verdict.OK, offers)
     history.save("epoca", "https://www.epocacosmeticos.com.br/x/p", NOW, Verdict.OK, evil)
     html = page.render(history)
-    assert "Of 1 products on sale in two stores, 1 have the same seller in both" in html
+    assert "Of 1 products on sale in two or more stores, 0 have different sellers" in html
     assert "R$ 113.05" in html and "R$ 119.00" in html and "5.0%" in html and "2 of 2" in html
     assert "<script" not in html and "No price or stock has changed" in html
     # On the next day only one store answers: yesterday's price is not compared with today's.
     history.save("panvel", URL, NOW + timedelta(days=1), Verdict.OK, offers)
     history.save("epoca", "https://www.epocacosmeticos.com.br/x/p", NOW + timedelta(days=1), Verdict.BLOCKED, [], 403)
     html = page.render(history)
-    assert "No product was on sale in two stores" in html and "1 blocked" in html and "1 of 2" in html
+    assert "No product was on sale in two or more stores" in html and "1 blocked" in html and "1 of 2" in html
 
 
 def test_sizes_that_change_together_are_one_change_on_the_page() -> None:
@@ -289,3 +289,31 @@ def test_page_shows_the_radar_and_what_changed() -> None:
 
 def test_every_site_and_protection_has_a_name_on_the_page() -> None:
     assert set(page.SITES) == set(SITES) and set(page.PROTECTIONS) == {p.name for p in PROTECTIONS}
+
+
+def test_page_compares_the_cheapest_and_the_dearest_of_three_stores(monkeypatch: pytest.MonkeyPatch) -> None:
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history = History(":memory:")
+    for store, price, seller in (("panvel", "90", "A"), ("epoca", "100", "B"), ("drogariasp", "80", "A")):
+        history.track(store, [URL], NOW)
+        history.save(store, URL, NOW, Verdict.OK, changed(offers, price=Decimal(price), card_price=None, seller=seller))
+    html = page.render(history)
+    assert "Of 1 products on sale in two or more stores, 1 have different sellers" in html
+    assert "R$ 80.00" in html and "R$ 100.00" in html and "R$ 90.00" not in html and "20.0%" in html
+
+    (pair,) = page._pairs(history, "2026-12-22")
+    assert (pair.low["store"], pair.high["store"], pair.same_seller) == ("drogariasp", "epoca", False)
+    monkeypatch.setattr(page, "MAX_PAIRS", 0)
+    assert "The 0 widest differences of 1 are listed" in page.render(history)
+
+
+def test_one_seller_written_in_two_ways_is_one_seller() -> None:
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history = History(":memory:")
+    for store, seller in (("panvel", "Kassio Perfumaria"), ("drogariasp", "KÁSSIO  PERFUMARIA")):
+        history.track(store, [URL], NOW)
+        history.save(store, URL, NOW, Verdict.OK, changed(offers, seller=seller))
+    html = page.render(history)
+    assert "0 have different sellers" in html and "Sold by KÁSSIO  PERFUMARIA, in both" in html
+    history.save("drogariasp", URL, NOW, Verdict.OK, changed(offers, seller="Bisturi"))
+    assert "1 have different sellers" in page.render(history)

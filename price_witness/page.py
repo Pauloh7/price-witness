@@ -41,6 +41,7 @@ PROTECTIONS = {
     "akamai bot manager": "Akamai",
     "cloudflare": "Cloudflare",
 }
+KINDS = {"captcha": "captcha", "js": "JS check", "redirect": "redirect"}
 RADAR = """<h2>Which protection answers?</h2>
 <p>At least one visit a day to the front page of each of these stores, from a GitHub server, with a client that says
 it is a program. The status is not enough to tell: a challenge can come with status 200. A protection is identified,
@@ -219,8 +220,9 @@ def _answer(row: sqlite3.Row) -> tuple[str, str]:
     by = PROTECTIONS.get(row["protection"], row["protection"])
     if row["verdict"] == "ok":
         return "Normal page", ""
+    kind = f" — {KINDS[row['kind']]}" if row["kind"] in KINDS else ""
     if row["verdict"] == "challenge":
-        return f"Challenge by {by}", "mid"
+        return f"Challenge by {by}{kind}", "mid"
     if row["verdict"] == "blocked":
         return f"Refused, by {by}" if by else "Refused, protection not identified", "bad"
     return row["verdict"].replace("_", " ").capitalize(), "none"

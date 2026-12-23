@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS offer (
 ) STRICT;
 CREATE TABLE IF NOT EXISTS visit (
     id INTEGER PRIMARY KEY, site TEXT NOT NULL, url TEXT NOT NULL, seen_at TEXT NOT NULL,
-    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, evidence TEXT
+    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, evidence TEXT, kind TEXT
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_offer_gtin ON offer (gtin);
 """
@@ -64,7 +64,7 @@ ORDER BY day DESC, store, name
 
 VISITS = """
 SELECT DATE(seen_at, '-3 hours') AS day, STRFTIME('%H:%M', seen_at, '-3 hours') AS time,
-    site, url, verdict, http_status, protection, present FROM visit
+    site, url, verdict, http_status, protection, present, kind FROM visit
 ORDER BY id
 """
 
@@ -75,6 +75,8 @@ class History:
         self.db = sqlite3.connect(path, timeout=30)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        if "kind" not in {r["name"] for r in self.db.execute("PRAGMA table_info(visit)")}:
+            self.db.execute("ALTER TABLE visit ADD COLUMN kind TEXT")
 
     def close(self) -> None:
         self.db.close()
@@ -132,8 +134,8 @@ class History:
         seen = visit.page.diagnosis
         with self.db:
             self.db.execute(
-                "INSERT INTO visit (site, url, seen_at, verdict, http_status, protection, present, evidence)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO visit (site, url, seen_at, verdict, http_status, protection, present, evidence, kind)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     visit.site,
                     visit.url,
@@ -143,6 +145,7 @@ class History:
                     seen.acted,
                     ", ".join(seen.present),
                     seen.evidence,
+                    seen.kind,
                 ),
             )
 

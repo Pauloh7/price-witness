@@ -278,13 +278,13 @@ def test_page_shows_the_radar_and_what_changed() -> None:
     history.save_visit(seen("zara", "akamai-challenge-200"), NOW)
     html = page.render(history)
     assert "2 of 2 stores refused or challenged a plain HTTP client on Dec 22, 2026.</p>" in html
-    assert "Challenge by HUMAN (PerimeterX)" in html and "Challenge by Akamai" in html
+    assert "Challenge by HUMAN (PerimeterX) — captcha" in html and "Challenge by Akamai — redirect" in html
 
     history.save_visit(seen("wayfair", "normal-page-two-protections"), NOW + timedelta(days=1))
     history.save_visit(seen("zara", "akamai-challenge-200"), NOW + timedelta(days=1))
     html = page.render(history)
     assert "1 of 2 stores refused" in html and "1 changed since the visit before" in html
-    assert "Challenge by HUMAN (PerimeterX)</small>" in html and "Before, on Dec 22, 2026 at " in html
+    assert "Challenge by HUMAN (PerimeterX) — captcha</small>" in html and "Before, on Dec 22, 2026 at " in html
     assert "HUMAN (PerimeterX), Akamai" in html
 
 
@@ -297,7 +297,7 @@ def test_two_visits_on_one_day_are_both_shown() -> None:
         history.save_visit(visit, datetime(2026, 12, 22, 15 + hours, 5, tzinfo=UTC))
     html = page._radar(history.visits())
     assert "0 of 1 stores refused" in html and "1 changed since the visit before" in html
-    assert "Before, on Dec 22, 2026 at 12:05: Challenge by HUMAN (PerimeterX)" in html
+    assert "Before, on Dec 22, 2026 at 12:05: Challenge by HUMAN (PerimeterX) — captcha" in html
     assert html.count("<i class=") == 2 and "Dec 22, 2026 at 13:05: Normal page" in html
 
 

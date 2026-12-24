@@ -2,7 +2,7 @@
 
 *[Leia em português](README.pt-BR.md)*
 
-A price monitor that reads 14 Brazilian stores and records a price only when **two parts of the page agree on it**. It
+A price monitor that reads 23 Brazilian stores and records a price only when **two parts of the page agree on it**. It
 never mistakes a block for a sold-out product.
 
 **[See today's prices](https://pauloh7.github.io/price-witness/)**: a page rebuilt every day from the collected history.
@@ -53,7 +53,7 @@ Boticário: a page with 13 buy buttons instead of one, and a refusal with status
 One, at Ultrafarma, was "in stock" on display and `OutOfStock` in the data. The last, at Telhanorte, listed three
 quantities. Since 2026-12-24 the daily collection follows 30 products of each of these stores.
 
-**Nine more, not in the daily collection yet.** Motorola, Océane, Polishop, Arezzo and Renner are in
+**Nine more.** Motorola, Océane, Polishop, Arezzo and Renner are in
 [`states.py`](price_witness/stores/states.py): their second witness is the state that the page is drawn from. The other
 four are in `shops.py`. Run on 2026-12-24, 20 products per store drawn from the sitemaps:
 
@@ -71,7 +71,8 @@ four are in `shops.py`. Run on 2026-12-24, 20 products per store drawn from the 
 
 Of the 20 Americanas addresses, 18 answered 404: its sitemap lists products that are gone. Three Motorola pages had no
 JSON-LD. Tok&Stok had a product "available" with none left. At Renner, one product was discontinued and the other was a
-store tester for R$ 0.02 with no buy button.
+store tester for R$ 0.02 with no buy button. Since 2026-12-24 the daily collection follows 30 products of each of these
+stores, drawn the same way and kept only if the page could be read.
 
 **Five stores answered and were left out.** Mizuno, Olympikus and Osklen advertise a discount for paying by Pix, and the
 page does not say how much the product costs with it: the full price would be recorded as the Pix price. Riachuelo names
@@ -123,7 +124,7 @@ a Cloudflare challenge, then a 403 with no known protection in it. The reason wa
 page](https://pauloh7.github.io/price-witness/) shows one visit a day and what changed since the visit before. A store
 that refuses its `robots.txt` is not asked for anything else.
 
-The page opens with a map of all the stores, the 14 whose prices are read and the 15 of these visits. Each one is in
+The page opens with a map of all the stores, the 23 whose prices are read and the 15 of these visits. Each one is in
 the group of its latest result: prices read, front page open, challenge, refused, or no result.
 
 `diagnose.py` keeps two facts apart: a protection is *present* when its cookie or script comes with a normal page, and

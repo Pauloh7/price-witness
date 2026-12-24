@@ -2,7 +2,7 @@
 
 *[Read in English](README.md)*
 
-Um monitor de preços que lê 14 lojas brasileiras e só registra um preço quando **duas partes da página concordam**. Ele
+Um monitor de preços que lê 23 lojas brasileiras e só registra um preço quando **duas partes da página concordam**. Ele
 nunca confunde um bloqueio com produto esgotado.
 
 **[Veja os preços de hoje](https://pauloh7.github.io/price-witness/)**: uma página, em inglês, refeita todo dia com o
@@ -54,7 +54,7 @@ eram do Boticário: uma página com 13 botões de compra em vez de um, e uma rec
 Uma, da Ultrafarma, estava "em estoque" na tela e `OutOfStock` nos dados. A última, da Telhanorte, listava três
 quantidades. Desde 24/12/2026 a coleta diária acompanha 30 produtos de cada uma dessas lojas.
 
-**Mais nove, ainda fora da coleta diária.** Motorola, Océane, Polishop, Arezzo e Renner estão no
+**Mais nove.** Motorola, Océane, Polishop, Arezzo e Renner estão no
 [`states.py`](price_witness/stores/states.py): a segunda testemunha delas é o estado a partir do qual a página é
 desenhada. As outras quatro estão no `shops.py`. Rodado em 24/12/2026, com 20 produtos por loja sorteados dos sitemaps:
 
@@ -72,7 +72,8 @@ desenhada. As outras quatro estão no `shops.py`. Rodado em 24/12/2026, com 20 p
 
 Dos 20 endereços da Americanas, 18 responderam 404: o sitemap dela lista produtos que não existem mais. Três páginas da
 Motorola não tinham JSON-LD. A Tok&Stok tinha um produto "disponível" com zero peças. Na Renner, um produto estava
-descontinuado e o outro era um testador de loja a R$ 0,02, sem botão de compra.
+descontinuado e o outro era um testador de loja a R$ 0,02, sem botão de compra. Desde 24/12/2026 a coleta
+diária acompanha 30 produtos de cada uma dessas lojas, sorteados do mesmo jeito e mantidos só se a página pôde ser lida.
 
 **Cinco lojas responderam e ficaram de fora.** Mizuno, Olympikus e Osklen anunciam desconto para pagar no PIX, e a página
 não diz quanto o produto custa com ele: o preço cheio seria gravado como preço no PIX. A Riachuelo só diz quem vende
@@ -126,7 +127,7 @@ um desafio da Cloudflare, depois um 403 sem nenhuma proteção conhecida. O moti
 página](https://pauloh7.github.io/price-witness/) mostra uma visita por dia e o que mudou desde a visita anterior. À
 loja que recusa o `robots.txt` não se pede mais nada.
 
-A página começa com um mapa de todas as lojas: as 14 com preços lidos e as 15 dessas visitas. Cada uma fica no grupo do
+A página começa com um mapa de todas as lojas: as 23 com preços lidos e as 15 dessas visitas. Cada uma fica no grupo do
 seu último resultado: preços lidos, página inicial aberta, desafio, recusa ou sem resultado.
 
 O `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página normal, e

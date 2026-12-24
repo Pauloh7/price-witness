@@ -16,6 +16,14 @@ NAMES = {
     "dafiti": "Dafiti",
     "decathlon": "Decathlon",
     "carrefour": "Carrefour",
+    "terabyte": "Terabyte",
+    "pichau": "Pichau",
+    "magalu": "Magazine Luiza",
+    "nike": "Nike",
+    "zara": "Zara",
+    "adidas": "adidas",
+    "etsy": "Etsy",
+    "stockx": "StockX",
 }
 SITES = {
     "adidas": "Adidas",

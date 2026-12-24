@@ -319,6 +319,44 @@ def test_page_shows_the_radar_and_what_changed() -> None:
     assert "HUMAN (PerimeterX), Akamai" in html
 
 
+def test_the_map_puts_each_store_in_the_group_of_its_latest_result() -> None:
+    history = History(":memory:")
+    epoca = "https://www.epocacosmeticos.com.br/x/p"
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history.track("panvel", [URL, f"{URL}1"], NOW)
+    history.track("epoca", [epoca], NOW)
+    history.save("panvel", URL, NOW, Verdict.OK, offers, 200, None, ["akamai bot manager"])
+    history.save("panvel", f"{URL}1", NOW, Verdict.LAYOUT_CHANGED, [], 200)
+    history.save("epoca", epoca, NOW, Verdict.OK, changed(offers, store="epoca"))
+
+    def seen(name: str, block: str, when: datetime) -> None:
+        saved = BLOCKS[block]
+        result = diagnose(saved["status"], saved["headers"], saved["cookies"], saved["excerpts"])
+        history.save_visit(Visit(name, f"https://{SITES[name]}/", Page(saved["status"], "", result)), when)
+
+    def groups() -> dict[str, str]:
+        parts = page._coverage(history.days(), history).split('<section class="')[1:]
+        return {part.split('"')[0]: part for part in parts}
+
+    seen("wayfair", "perimeterx", NOW)
+    seen("zara", "akamai-challenge-200", NOW)
+    assert "in 2 of the 4 stores" in page.render(history)
+    assert set(groups()) == {"read", "mid"}
+    assert "<b>2</b>" in groups()["read"] and "1 of 2 products</small><small>Akamai present" in groups()["read"]
+    assert "Wayfair<small>HUMAN (PerimeterX) — captcha</small>" in groups()["mid"]
+
+    assert groups()["read"].index("Época") < groups()["read"].index("Panvel")
+
+    # The next day: a store that read nothing leaves the first group, and only the latest visit of a site counts.
+    later = NOW + timedelta(days=1)
+    history.save("panvel", URL, later, Verdict.OK, offers)
+    history.save("epoca", epoca, later, Verdict.BLOCKED, [], 403)
+    seen("wayfair", "normal-page-two-protections", later)
+    assert "in 1 of the 4 stores" in page.render(history)
+    assert "Wayfair" in groups()["open"] and "Wayfair" not in groups()["mid"] and "Zara" in groups()["mid"]
+    assert "Época Cosméticos<small>No product read on Dec 23, 2026" in groups()["none"]
+
+
 def test_two_visits_on_one_day_are_both_shown() -> None:
     history = History(":memory:")
     for block, hours in (("perimeterx", 0), ("normal-page-two-protections", 1)):

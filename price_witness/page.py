@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from html import escape
 
-from price_witness.history import History, one_seller
+from price_witness.history import History, one_seller, plain
 
 NAMES = {
     "panvel": "Panvel",
@@ -58,6 +58,13 @@ PROTECTIONS = {
     "cloudflare": "Cloudflare",
 }
 KINDS = {"captcha": "captcha", "js": "JS check", "redirect": "redirect"}
+GROUPS = {
+    "read": "Prices read",
+    "open": "Front page opens, prices not followed",
+    "mid": "Challenge in place of the page",
+    "bad": "Refused",
+    "none": "No result",
+}
 RADAR = """<h2>Which protection answers?</h2>
 <p>At least one visit a day to the front page of each of these stores, from a GitHub server, with a client that says
 it is a program. The status is not enough to tell: a challenge can come with status 200. A protection is identified,
@@ -96,9 +103,20 @@ a{color:inherit;text-underline-offset:3px}
 .days i{width:12px;height:20px;border-radius:2px;background:var(--bar)}
 .days .mid{background:var(--mid);height:14px;align-self:end}.days .bad{background:var(--bad);height:7px;align-self:end}
 .days .none{background:var(--line);height:7px;align-self:end}
+.map{margin:20px 0 48px}
+.map section{display:grid;grid-template-columns:200px 1fr;gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.map h3{font-size:16px;line-height:1.3;margin:0}.map h3 b{display:block;font-size:28px;line-height:1.1}
+.map ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 16px;list-style:none;margin:0;
+padding:0}
+.map li{border-left:4px solid var(--bar);padding-left:10px;font-weight:600;line-height:1.35}
+.map small{font-weight:400}
+.map .open li{border-color:var(--soft)}.map .mid li{border-color:var(--mid)}.map .bad li{border-color:var(--bad)}
+.map .none li{border-color:var(--line)}
 small{font-size:13px;color:var(--soft);display:block}
 @media(max-width:640px){.drop{display:none}table{font-size:14px}small{white-space:normal}td,th{padding-right:8px}
 td:first-child{overflow-wrap:anywhere}
+.map section{grid-template-columns:1fr}.map h3 b{display:inline;font-size:20px;margin-right:8px}
+.map ul{grid-template-columns:1fr 1fr}
 .pairs thead{display:none}.pairs tr{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:10px 0;
 border-bottom:1px solid var(--line)}
 .pairs td{border:0;padding:2px 10px 2px 0;text-align:left}.pairs td:first-child{grid-column:1/-1}
@@ -283,6 +301,48 @@ def _radar(visits: list[sqlite3.Row]) -> str:
     )
 
 
+def _coverage(days: list[sqlite3.Row], history: History) -> str:
+    """Every store the project looks at, in the group of its latest result: a reading, or a visit to the front page."""
+    groups: dict[str, list[tuple[str, list[str]]]] = {"read": [], "open": [], "mid": [], "bad": [], "none": []}
+    present, today = history.present(), days[-1]["day"]
+    stores = {row["store"]: row for row in days}
+    for store, row in stores.items():
+        works = row["day"] == today and row["ok"]
+        notes = [f"{row['ok']} of {row['followed']} products" if works else f"No product read on {_day(today)}"]
+        notes += [f"{PROTECTIONS.get(p, p)} present" for p in sorted(present.get(store, ()))]
+        groups["read" if works else "none"].append((NAMES.get(store, store), notes))
+    visits = history.visits()
+    for row in {v["site"]: v for v in visits}.values():
+        if row["site"] in stores:
+            continue
+        text, level = _answer(row)
+        if row["verdict"] == "ok":
+            level = "open"
+            seen = [PROTECTIONS.get(p, p) for p in row["present"].split(", ") if p]
+            text = f"{' and '.join(seen)} present" if seen else "No protection seen"
+        else:
+            text = text.removeprefix("Challenge by ").removeprefix("Refused, by ").removeprefix("Refused, ")
+        groups[level].append((SITES[row["site"]], [text[0].upper() + text[1:]]))
+    total = sum(map(len, groups.values()))
+    seen_on = f" The front pages were visited on {_day(visits[-1]['day'])}." if visits else ""
+    sections = "".join(
+        f'<section class="{level}"><h3><b>{len(groups[level])}</b>{title}</h3><ul>'
+        + "".join(
+            f"<li>{escape(name)}{''.join(f'<small>{escape(note)}</small>' for note in notes)}</li>"
+            for name, notes in sorted(groups[level], key=lambda item: plain(item[0]))
+        )
+        + "</ul></section>"
+        for level, title in GROUPS.items()
+        if groups[level]
+    )
+    return (
+        f"<h2>Where it works, and where it is stopped</h2>\n<p>Prices are read in {len(groups['read'])} of the {total}"
+        " stores the project looks at. The others get one visit to the front page in each run, and no price is read"
+        f' there.{seen_on} A protection is "present" when its script or cookie came with the page.</p>\n'
+        f'<div class="map">{sections}</div>'
+    )
+
+
 def _headline(pairs: list[Pair]) -> str:
     if not pairs:
         return "What Brazilian stores charge, checked twice"
@@ -323,6 +383,7 @@ parts of the store's page agree on it.</p>
 </dl>
 </div></header>
 <main>
+{_coverage(days, history)}
 <h2>The same product in different stores</h2>
 <p>Matched by barcode, never by name. The price is the one paid at once, by Pix when the store offers a discount for
 it. When three stores have the product, the cheapest and the dearest are shown. Shipping is not included. These

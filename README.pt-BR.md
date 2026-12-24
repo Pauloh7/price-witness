@@ -158,7 +158,8 @@ O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado e visi
 num servidor do GitHub, guarda o histórico como texto SQL no branch
 [`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A rodada termina em vermelho quando uma
 loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim. Ela também abre uma issue, uma
-por vez. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
+por vez. Até três páginas por loja que não puderam ser lidas ficam anexadas à rodada por 14 dias (`failed-pages`), com o
+endereço e o motivo. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
 
 ## Uso
 
@@ -170,6 +171,7 @@ pip install -e ".[dev]"
 price-witness track kabum dafiti --count 20      # produtos sorteados dos sitemaps
 price-witness pairs panvel drogariasp --count 30 # produtos que parecem iguais em duas lojas
 price-witness collect                            # lê todos uma vez; rode de novo para formar o histórico
+price-witness collect --keep-failed failed       # e guarda até 3 páginas por loja que não puderam ser lidas
 price-witness report
 price-witness radar                              # vê qual proteção responde em 15 lojas
 price-witness page site                          # grava a página pública em site/index.html

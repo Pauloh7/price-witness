@@ -24,6 +24,8 @@ class Result:
     protection: str | None = None
     present: tuple[str, ...] = ()
     reason: str | None = None
+    # What the store sent, only when it could not be read.
+    html: str = field(default="", repr=False)
 
 
 def product_urls(client: Client, store: Store, files: int, rng: random.Random) -> list[str]:
@@ -48,11 +50,11 @@ def read_page(client: Client, store: Store, url: str) -> Result:
         return Result(url, Verdict.FETCH_ERROR, reason=f"robots.txt: {error}")
     seen = page.diagnosis
     if seen.verdict is not Verdict.OK:
-        return Result(url, seen.verdict, [], page.status, seen.acted, seen.present, seen.evidence)
+        return Result(url, seen.verdict, [], page.status, seen.acted, seen.present, seen.evidence, page.text)
     try:
         offers = store.read(page.text)
     except LayoutChanged as error:
-        return Result(url, Verdict.LAYOUT_CHANGED, [], page.status, None, seen.present, str(error))
+        return Result(url, Verdict.LAYOUT_CHANGED, [], page.status, None, seen.present, str(error), page.text)
     return Result(url, Verdict.OK, offers, page.status, None, seen.present)
 
 

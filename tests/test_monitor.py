@@ -206,6 +206,40 @@ def test_a_store_that_reads_too_little_is_unhealthy() -> None:
     assert cli.unhealthy(history, ["panvel"], 80) == []
 
 
+def test_keeps_some_of_the_pages_that_could_not_be_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    broken = PAGES["panvel-discount"].replace("deal-price", "new-price") + "\r\né"
+    urls = [f"{URL}{i}" for i in range(7)]
+    answers: dict[str, httpx.Response | str] = dict.fromkeys(urls[2:], broken)
+    answers[urls[1]] = PAGES["panvel-discount"]
+    answers[urls[0]] = httpx.Response(404, text="gone")
+    monkeypatch.setattr(cli, "Client", lambda host: client(answers))
+    database, folder = tmp_path / "prices.db", tmp_path / "failed"
+    History(database).track("panvel", urls, NOW)
+
+    main(["--db", str(database), "collect", "panvel"])
+    assert not folder.exists()
+    main(["--db", str(database), "collect", "panvel", "--keep-failed", str(folder)])
+    names = [f"panvel-{i}.html" for i in (1, 2, 3)]
+    assert sorted(p.name for p in folder.iterdir()) == [*names, "panvel.tsv"]
+    assert (folder / names[0]).read_bytes() == broken.encode()
+    rows = [line.split("\t") for line in (folder / "panvel.tsv").read_text("utf-8").splitlines()]
+    assert [r[0] for r in rows] == names and {r[1] for r in rows} == {"layout_changed"}
+    assert len({r[4] for r in rows}) == 3 and {r[4] for r in rows} <= set(urls[2:]) and "display" in rows[0][3]
+
+
+def test_a_refusal_is_kept_and_a_page_that_was_read_is_not(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    saved = BLOCKS["datadome"]
+    refusal = httpx.Response(saved["status"], headers=saved["headers"], text=saved["excerpts"])
+    monkeypatch.setattr(cli, "Client", lambda host: client({URL: PAGES["panvel-discount"], f"{URL}1": refusal}))
+    history = History(tmp_path / "prices.db")
+    history.track("panvel", [URL], NOW)
+    cli.run(history, ["panvel"], tmp_path / "failed")
+    assert not (tmp_path / "failed").exists()
+    history.track("panvel", [f"{URL}1"], NOW)
+    cli.run(history, ["panvel"], tmp_path / "failed")
+    assert (tmp_path / "failed" / "panvel-1.html").read_text("utf-8") == saved["excerpts"]
+
+
 def test_a_collection_that_goes_past_midnight_counts_as_one_day(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

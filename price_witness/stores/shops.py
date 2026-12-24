@@ -1,7 +1,6 @@
 """The stores read by `jsonld.py`: where each page shows its stock and its price.
 
-Everything here was taken from pages saved in December 2026. A state that was not on any of them is refused: no
-sold-out page of Boticário was found, so that reader only knows products on sale.
+Everything here was taken from pages saved in December 2026. A state that was not on any of them is refused.
 """
 
 import json
@@ -194,13 +193,19 @@ def _telhanorte_pay(page: Selector, price: Decimal) -> tuple[Decimal, Decimal | 
 
 
 def _boticario(page: Selector) -> list[Item]:
-    bought = _boticario_bought(page)
-    sku = field(bought, "sku", str)
+    code = only(sorted(texts(page, "//strong[normalize-space(.)='Cod:']/..")), "product code")
+    sku = code.removeprefix("Cod: ")
+    notice = texts(page, f"//*[{_class('unavailable')} or {_class('notify-me-heading-title')}]")
+    if notice:
+        agree("sold-out notice", {"Produto indisponível"}, notice)
+        agree("buy buttons of a sold-out product", 0, len(page.xpath("//a[@data-cy='buy-button']")))
+    else:
+        agree("code on the buy button", sku, field(_boticario_bought(page), "sku", str))
     listed = [*json_lds(page, "Product"), *json_lds(page, "ProductGroup")]
     root = only(listed, "JSON-LD product")
     options = field(root, "hasVariant", list) if "hasVariant" in root else [root]
     product = only([p for p in options if field(p, "sku", str) == sku], "option on display")
-    return [Item(sku, field(product, "name", str), field(product, "offers", dict), True, product.get("gtin"))]
+    return [Item(sku, field(product, "name", str), field(product, "offers", dict), not notice, product.get("gtin"))]
 
 
 def _boticario_bought(page: Selector) -> dict[str, Any]:

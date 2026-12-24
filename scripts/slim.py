@@ -45,7 +45,9 @@ KEEP = {
     " | //*[@data-fs-product-settings-state]/div[1] | //h2[contains(@class,'data-fs-out-of-stock-title')]",
     "telhanorte": "//h1 | //*[contains(@class,'father-quantity-prices')]"
     " | //*[contains(@class,'add-to-cart-button-0-x-buttonText')]",
-    "boticario": "//h1 | //a[@data-cy='buy-button'] | //header[contains(@class,'primary-buy-option-price')]",
+    "boticario": "//h1 | //strong[normalize-space(.)='Cod:']/.. | //a[@data-cy='buy-button']"
+    " | //*[contains(@class,'unavailable') or contains(@class,'notify-me-heading-title')]"
+    " | //header[contains(@class,'primary-buy-option-price')]",
     "natura": "//h1 | //p[starts-with(normalize-space(.),'cod. ')] | //*[@id='product-price']"
     " | //button[contains(.,'adicionar à sacola') or contains(.,'me avise')]",
     "ultrafarma": "//h2[contains(@class,'product-title')] | //*[contains(@class,'product-references')]//strong"

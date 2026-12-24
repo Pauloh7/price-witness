@@ -70,12 +70,14 @@ def run(history: History, names: list[str]) -> None:
         print("nothing tracked yet: run `price-witness track` first")
         return
 
+    # Every reading has the time the run began: one that goes past midnight is still the collection of a single day.
+    now = datetime.now(UTC)
+
     def read(name: str) -> list[Result]:
         # One connection per store, and each page saved as it arrives: a crash loses nothing already read.
         mine, results = History(history.path), []
         with Client(STORES[name].host) as client:
             for r in collect(client, STORES[name], tracked[name]):
-                now = datetime.now(UTC)
                 mine.save(name, r.url, now, r.verdict, r.offers, r.status, r.protection, r.present, r.reason)
                 results.append(r)
         mine.close()

@@ -51,7 +51,7 @@ shows its price and its stock. Run on 2026-12-23, 20 products per store drawn fr
 Of the seven that were not read, three were sold by another seller inside Brastemp's and Consul's sites. Two were at
 Boticário: a page with 13 buy buttons instead of one, and a refusal with status 403 (`blocked`).
 One, at Ultrafarma, was "in stock" on display and `OutOfStock` in the data. The last, at Telhanorte, listed three
-quantities. These eight stores are not on the public page yet: it shows the first six.
+quantities. Since 2026-12-24 the daily collection follows 30 products of each of these stores.
 
 **The same product in two stores was usually the same seller.** Panvel and Época had 14 products in common on sale,
 matched by barcode. In 12 of them the seller on Panvel's site was Época itself. In all 12, Panvel's price was equal to
@@ -110,10 +110,10 @@ a challenge.
 ## Do the readers really notice?
 
 Fixed pages in a test only prove that the reader works on the day they were saved. So `tests/test_mutations.py`
-takes 45 real pages and damages them one element, one amount or one JSON value at a time:
+takes 47 real pages and damages them one element, one amount or one JSON value at a time:
 
-- 36,211 damaged pages
-- 5,997 refused, and the others read exactly as before
+- 37,704 damaged pages
+- 6,148 refused, and the others read exactly as before
 - 2 silent errors, both of them the same gap: Dafiti shows a sold-out size in a single place, and without it the
   size is missing from the result. No price is affected
 
@@ -168,7 +168,6 @@ To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other
 - Outside Panvel and Drogaria São Paulo, the seller's name comes from one place on the page.
 - Lupo, Natura, Brastemp and Consul do not name the seller in the JSON-LD, so the store itself is recorded. At Brastemp
   and Consul this requires the buy button to have seller 1.
-- No sold-out page of Boticário was found among the ones saved, so its reader refuses that state.
 - Ultrafarma has products with one price for a single unit and another for several. They are refused, because the Pix
   price on display is the one for several.
 - Telhanorte's stock is the one shown to a visitor who did not inform a postal code. Whether it changes with the
@@ -186,7 +185,7 @@ To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other
 - Eight stores have a reader but cannot be followed: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy and
   StockX, marked `collected=False` in [`stores/__init__.py`](price_witness/stores/__init__.py) and left out of the
   choices of `track` and `pairs` in [`cli.py`](price_witness/cli.py). Their 15 test pages are in
-  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 45 real
+  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 47 real
   pages above are the ones in [`tests/data/pages`](tests/data/pages).
 - [`browser.py`](price_witness/browser.py) is an experiment: no other module imports it (search of the repository on
   2026-12-23).

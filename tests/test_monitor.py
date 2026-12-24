@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import httpx
 import pytest
@@ -202,6 +203,29 @@ def test_a_store_that_reads_too_little_is_unhealthy() -> None:
     assert cli.unhealthy(history, ["panvel"], 80) == ["panvel: 1 of 5 products read"]
     for i in range(1, 5):
         history.save("panvel", f"{URL}{i}", NOW, Verdict.OK if i < 4 else Verdict.NOT_FOUND, offers if i < 4 else [])
+    assert cli.unhealthy(history, ["panvel"], 80) == []
+
+
+def test_a_collection_that_goes_past_midnight_counts_as_one_day(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # On 2026-12-23 a run that began at 23:56 reported four stores as not read: only the pages after midnight counted.
+    clock = [datetime(2026, 12, 24, 2, 59, 59, tzinfo=UTC)]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:  # type: ignore[override]
+            clock[0] += timedelta(seconds=30)
+            return clock[0]
+
+    urls = [f"{URL}{i}" for i in range(5)]
+    history = History(tmp_path / "prices.db")
+    history.track("panvel", urls, NOW)
+    clock[0] -= timedelta(seconds=30)
+    monkeypatch.setattr(cli, "datetime", Clock)
+    monkeypatch.setattr(cli, "Client", lambda host: client(dict.fromkeys(urls, PAGES["panvel-discount"])))
+    cli.run(history, ["panvel"])
+    assert [(r["day"], r["ok"]) for r in history.days()] == [("2026-12-23", 5)]
     assert cli.unhealthy(history, ["panvel"], 80) == []
 
 

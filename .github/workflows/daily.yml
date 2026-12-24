@@ -42,7 +42,17 @@ jobs:
       - name: Collect
         id: collect
         run: |
-          price-witness --db prices.db collect --fail-under 80 2> problems.txt || { cat problems.txt >&2; exit 1; }
+          price-witness --db prices.db collect --fail-under 80 --keep-failed failed 2> problems.txt || { cat problems.txt >&2; exit 1; }
+
+      # Up to three pages per store, as the store sent them, to find out why they could not be read.
+      - name: Keep pages that were not read
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-pages
+          path: failed
+          if-no-files-found: ignore
+          retention-days: 14
 
       # One issue at a time: while it is open, the next bad days do not open another.
       - name: Open an issue about the stores that were not read

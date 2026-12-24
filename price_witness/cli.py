@@ -14,10 +14,13 @@ from price_witness import page
 from price_witness.collect import Result, collect, product_urls
 from price_witness.fetch import Client
 from price_witness.history import History, one_seller
-from price_witness.models import LayoutChanged
+from price_witness.models import LayoutChanged, Verdict
 from price_witness.pairs import suggest
 from price_witness.radar import visit_all
 from price_witness.stores import STORES
+
+# Pages saved per store in one collection. A few show what the store sent; all of them would be too much to keep.
+KEPT = 3
 
 
 def _each[T](names: list[str], work: Callable[[str], T]) -> dict[str, T]:
@@ -63,7 +66,23 @@ def track_pairs(history: History, names: list[str], count: int, files: int, seed
     print(f"{len(found[first])} x {len(found[second])} addresses, {len(pairs)} pairs to check by barcode")
 
 
-def run(history: History, names: list[str]) -> None:
+def _keep(folder: Path, name: str, results: list[Result]) -> None:
+    """Saves the first pages of a store that could not be read, and which address and reason each one has.
+
+    A 404 is left out: the product is gone, and the page says nothing about the reader.
+    """
+    failed = [r for r in results if r.html and r.verdict is not Verdict.NOT_FOUND][:KEPT]
+    if not failed:
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for i, r in enumerate(failed, 1):
+        (folder / f"{name}-{i}.html").write_text(r.html, "utf-8", newline="")
+        lines.append(f"{name}-{i}.html\t{r.verdict}\t{r.status}\t{r.reason}\t{r.url}\n")
+    (folder / f"{name}.tsv").write_text("".join(lines), "utf-8", newline="")
+
+
+def run(history: History, names: list[str], keep: Path | None = None) -> None:
     tracked = {name: history.tracked(name) for name in names}
     names = [name for name in names if tracked[name]]
     if not names:
@@ -81,6 +100,8 @@ def run(history: History, names: list[str]) -> None:
                 mine.save(name, r.url, now, r.verdict, r.offers, r.status, r.protection, r.present, r.reason)
                 results.append(r)
         mine.close()
+        if keep:
+            _keep(keep, name, results)
         return results
 
     for name, results in _each(names, read).items():
@@ -142,6 +163,7 @@ def main(argv: list[str] | None = None) -> None:
     command = commands.add_parser("collect", help="read every followed product once")
     command.add_argument("stores", nargs="*", help="only these stores")
     command.add_argument("--fail-under", type=int, default=0, metavar="PERCENT", help="exit 1 if a store reads less")
+    command.add_argument("--keep-failed", type=Path, metavar="FOLDER", help="save some of the pages not read")
     commands.add_parser("radar", help="visit the front page of 15 stores once, to see which protection answers")
     commands.add_parser("page", help="write the public page").add_argument("folder")
     commands.add_parser("report", help="latest verdicts, and the same product across stores")
@@ -152,7 +174,7 @@ def main(argv: list[str] | None = None) -> None:
         action = track if args.command == "track" else track_pairs
         action(history, args.stores, args.count, args.files, args.seed)
     elif args.command == "collect":
-        run(history, args.stores or list(STORES))
+        run(history, args.stores or list(STORES), args.keep_failed)
         if bad := unhealthy(history, args.stores or list(STORES), args.fail_under):
             raise SystemExit("\n".join(bad))
     elif args.command == "radar":

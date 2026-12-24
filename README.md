@@ -154,8 +154,9 @@ price that came from one place only.
 [`daily.yml`](.github/workflows/daily.yml) reads every followed product and visits the 15 stores of the radar once a day
 on a GitHub runner, saves the history as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data)
 branch, and publishes the page. The run ends red when a store reads less than 80% of its products, and what was read is
-still saved and published. It also opens an issue, one at a time. Every number and sentence about the prices on the page
-is computed from the history, including the headline.
+still saved and published. It also opens an issue, one at a time. Up to three of the pages that could not be read, per
+store, stay attached to the run for 14 days (`failed-pages`), with the address and the reason. Every number and
+sentence about the prices on the page is computed from the history, including the headline.
 
 ## Usage
 
@@ -167,6 +168,7 @@ pip install -e ".[dev]"
 price-witness track kabum dafiti --count 20      # random products from the sitemaps
 price-witness pairs panvel drogariasp --count 30 # products that look the same in two stores
 price-witness collect                            # read all of them once; run it again to build the history
+price-witness collect --keep-failed failed       # and save up to 3 pages per store that could not be read
 price-witness report
 price-witness radar                              # see which protection answers in 15 stores
 price-witness page site                          # write the public page to site/index.html

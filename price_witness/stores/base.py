@@ -59,9 +59,9 @@ def available(url: Any) -> bool:
     return AVAILABILITY[match[1]]
 
 
-def json_ld(page: Selector, kind: str) -> dict[str, Any]:
-    """The only JSON-LD object of this type at the top level of the page."""
-    found = []
+def json_lds(page: Selector, kind: str) -> list[dict[str, Any]]:
+    """The JSON-LD objects of this type at the top level of the page."""
+    found: list[dict[str, Any]] = []
     for script in page.xpath("//script[@type='application/ld+json']/text()").getall():
         try:
             data = json.loads(script, strict=False)
@@ -70,7 +70,12 @@ def json_ld(page: Selector, kind: str) -> dict[str, Any]:
         found += [
             x for x in (data if isinstance(data, list) else [data]) if isinstance(x, dict) and x.get("@type") == kind
         ]
-    result: dict[str, Any] = only(found, f"JSON-LD {kind}")
+    return found
+
+
+def json_ld(page: Selector, kind: str) -> dict[str, Any]:
+    """The only JSON-LD object of this type at the top level of the page."""
+    result: dict[str, Any] = only(json_lds(page, kind), f"JSON-LD {kind}")
     return result
 
 

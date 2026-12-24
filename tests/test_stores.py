@@ -23,6 +23,19 @@ EXPECTED = {
     "drogariasp-partner": (1, 1, "253.00", None, "KASSIO PERFUMARIA", "06085010094977"),
     "drogariasp-upc": (1, 1, "107.00", None, "KASSIO PERFUMARIA", "00309970126490"),
     "decathlon-upc": (1, 1, "135.99", "135.99", None, "00194979033661"),
+    "hering-size-sold-out": (3, 2, "29.99", None, "CIA. HERING", "07909904733843"),
+    "lupo-size-sold-out": (4, 2, "47.90", None, "Lupo", "07909392783627"),
+    "brastemp-in-stock": (1, 1, "519.90", None, "Brastemp", "07891129464728"),
+    "consul-in-stock": (1, 1, "145.90", None, "Consul", "07891129329041"),
+    "telhanorte-pix-and-card": (1, 1, "1128.50", "1187.90", "Telhanorte", "07898408093464"),
+    "telhanorte-one-price": (1, 1, "18.90", "18.90", "Telhanorte", "07896380131068"),
+    "telhanorte-tile-box": (1, 1, "75.86", "75.86", "Telhanorte", "07908064305655"),
+    "boticario-in-stock": (1, 1, "57.90", None, "O Boticário", "07891033889112"),
+    "boticario-other-option-gone": (1, 1, "199.90", None, "O Boticário", None),
+    "boticario-no-seller-in-data": (1, 1, "199.90", None, "O Boticário", None),
+    "natura-discount": (1, 1, "263.84", None, "Natura", None),
+    "natura-no-discount": (1, 1, "56.90", None, "Natura", None),
+    "ultrafarma-pix-and-card": (1, 1, "89.52", "92.29", "Ultrafarma", None),
     "terabyte-pix-and-card": (1, 1, "449.99", "529.40", "Terabyte", "00789129145211"),
     "pichau-pix-and-card": (1, 1, "2299.99", "2705.87", "Pichau", "04719331357368"),
     "magalu-in-stock": (1, 1, "979.00", None, "Magalu", None),
@@ -67,6 +80,44 @@ def test_sold_out_is_not_a_price_of_zero() -> None:
     assert '"price": 0' in page
     (offer,) = STORES["carrefour"].read(page)
     assert not offer.in_stock and offer.price is None
+
+
+# The sizes on sale, typed by hand from the size buttons that are not crossed out.
+ON_SALE = {
+    "hering-size-sold-out": {"P", "M"},
+    "hering-every-size-sold-out": set(),
+    "lupo-size-sold-out": {"P (38 a 40)", "G (46 a 48)"},
+    "lupo-first-size-sold-out": {"G (09 a 11 anos)", "GG (12 a 14 anos)"},
+    "lupo-every-size-sold-out": set(),
+}
+
+
+@pytest.mark.parametrize("name", ON_SALE)
+def test_sizes_on_sale(name: str) -> None:
+    offers = STORES[store_of(name)].read(PAGES[name])
+    assert {o.variant for o in offers if o.in_stock} == ON_SALE[name]
+    assert any(not o.in_stock for o in offers)
+
+
+def test_a_selected_size_is_sold_out_when_the_button_says_so() -> None:
+    # Lupo does not cross out the size that is selected, not even when every size is gone.
+    page = PAGES["lupo-every-size-sold-out"]
+    assert page.count("checked") and "Adicionar à sacola" not in page
+    assert not any(o.in_stock for o in STORES["lupo"].read(page))
+
+
+def test_the_pix_price_must_match_the_discount_beside_it() -> None:
+    page = PAGES["ultrafarma-pix-and-card"]
+    assert page.count("(3% desconto)") == 1
+    with pytest.raises(LayoutChanged, match="Pix price"):
+        STORES["ultrafarma"].read(page.replace("(3% desconto)", "(5% desconto)"))
+
+
+def test_a_product_sold_only_in_the_physical_store_is_refused() -> None:
+    # Seen on Ultrafarma: "Em estoque" on display, for a product that the site itself does not sell.
+    page = PAGES["ultrafarma-pix-and-card"].replace("schema.org/InStock", "schema.org/OutOfStock")
+    with pytest.raises(LayoutChanged, match="stock disagrees"):
+        STORES["ultrafarma"].read(page)
 
 
 @pytest.mark.parametrize("name", ["decathlon-size-sold-out", "dafiti-size-sold-out", "epoca-size-sold-out"])

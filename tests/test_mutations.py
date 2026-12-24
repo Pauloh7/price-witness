@@ -1,4 +1,4 @@
-"""Damages real pages in every way below and counts the damage that goes unnoticed.
+"""Damages the test pages in every way below and counts the damage that goes unnoticed.
 
 A reader passes when each damaged page is either refused (LayoutChanged) or still read exactly as before. A
 different price, a different stock or a missing size is a silent error, and none is accepted.

@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from price_witness.cli import main
 from price_witness.models import LayoutChanged, Offer
 from price_witness.stores import STORES
 from price_witness.stores.base import available, brl, gtin, number
@@ -29,7 +30,7 @@ EXPECTED = {
     "zara-sizes": (1, 1, "179.00", None, "Zara", None),
     "adidas-in-stock": (1, 1, "79.99", None, "adidas", None),
     "etsy-in-stock": (1, 1, "237.03", None, "Walletree", None),
-    "stockx-in-stock": (2, 2, "49", None, "StockX", "00194502876086"),
+    "stockx-in-stock": (1, 1, "49", None, "StockX", "00194502876086"),
 }
 
 
@@ -132,3 +133,22 @@ def test_drogaria_sao_paulo_never_takes_the_price_of_a_sold_out_product() -> Non
     assert '"bestPrice": 999987600' in page and "Produto Esgotado" in PAGES["drogariasp-own"]
     with pytest.raises(LayoutChanged, match="stock"):
         STORES["drogariasp"].read(page.replace('"available": false', '"available": true'))
+
+
+def test_stockx_reads_only_the_cheapest_size() -> None:
+    (offer,) = STORES["stockx"].read(PAGES["stockx-in-stock"])
+    assert (offer.variant, offer.price) == ("11", Decimal(49))
+
+
+def test_a_size_without_barcode_does_not_take_the_one_of_the_product() -> None:
+    page = PAGES["stockx-in-stock"]
+    cheapest = '"description":"11","priceCurrency":"USD","priceValidUntil":"2026-12-24T03:00:00.000Z","gtin":"'
+    assert page.count(cheapest + "194502876086") == 1
+    (offer,) = STORES["stockx"].read(page.replace(cheapest + "194502876086", cheapest + "--"))
+    assert offer.gtin is None
+
+
+@pytest.mark.parametrize("name", [n for n, s in STORES.items() if not s.collected])
+def test_a_store_never_read_for_real_cannot_be_followed(name: str) -> None:
+    with pytest.raises(SystemExit):
+        main(["track", name])

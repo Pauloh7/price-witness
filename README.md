@@ -156,6 +156,13 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
 - Two products whose pages never could be read, one at KaBuM! and one at Decathlon, were replaced on 2026-12-23.
 - Two controlled medicines at Panvel are reported as `layout_changed`: the page state says `InStoreOnly`, while the page
   shows a price and a button to buy. The page does not say which one is right, so nothing is recorded.
+- Eight stores have a reader but cannot be followed: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy and
+  StockX, marked `collected=False` in [`stores/__init__.py`](price_witness/stores/__init__.py) and left out of the
+  choices of `track` and `pairs` in [`cli.py`](price_witness/cli.py). Their 15 test pages are in
+  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 22 real
+  pages above are the ones in [`tests/data/pages`](tests/data/pages).
+- [`browser.py`](price_witness/browser.py) is an experiment: no other module imports it (search of the repository on
+  2026-12-23).
 - `robots.txt` is respected, and a store whose `robots.txt` cannot be read is not collected.
 
 ## License

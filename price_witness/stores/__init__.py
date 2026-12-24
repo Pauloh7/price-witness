@@ -5,7 +5,23 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from price_witness.models import Offer
-from price_witness.stores import adidas, carrefour, dafiti, decathlon, drogariasp, epoca, etsy, kabum, magalu, nike, panvel, pichau, stockx, terabyte, zara
+from price_witness.stores import (
+    adidas,
+    carrefour,
+    dafiti,
+    decathlon,
+    drogariasp,
+    epoca,
+    etsy,
+    kabum,
+    magalu,
+    nike,
+    panvel,
+    pichau,
+    stockx,
+    terabyte,
+    zara,
+)
 
 
 @dataclass(frozen=True)
@@ -16,6 +32,8 @@ class Store:
     read: Callable[[str], list[Offer]]
     # In a sitemap index, which children list products.
     children: re.Pattern[str] = re.compile(r"product")
+    # False when the reader was only tried on pages built by hand: no page of the store went through the client yet.
+    collected: bool = True
 
 
 STORES = {
@@ -54,47 +72,55 @@ STORES = {
         "https://www.terabyteshop.com.br/sitemap.xml",
         re.compile(r"/produto/\d+"),
         terabyte.read,
+        collected=False,
     ),
     "pichau": Store(
         "www.pichau.com.br",
         "https://www.pichau.com.br/sitemap.xml",
         re.compile(r"pichau\.com\.br/[a-z].*[a-z]$"),
         pichau.read,
+        collected=False,
     ),
     "magalu": Store(
         "www.magazineluiza.com.br",
         "https://www.magazineluiza.com.br/sitemap.xml",
         re.compile(r"/p/\d+/"),
         magalu.read,
+        collected=False,
     ),
     "nike": Store(
         "www.nike.com.br",
         "https://www.nike.com.br/sitemap.xml",
         re.compile(r"-\d+\.html"),
         nike.read,
+        collected=False,
     ),
     "zara": Store(
         "www.zara.com",
         "https://www.zara.com/br/pt/sitemap.xml",
         re.compile(r"-p\d+\.html"),
         zara.read,
+        collected=False,
     ),
     "adidas": Store(
         "www.adidas.com.br",
         "https://www.adidas.com.br/sitemap.xml",
         re.compile(r"/\w+\.html$"),
         adidas.read,
+        collected=False,
     ),
     "etsy": Store(
         "www.etsy.com",
         "https://www.etsy.com/sitemap.xml",
         re.compile(r"/listing/\d+/"),
         etsy.read,
+        collected=False,
     ),
     "stockx": Store(
         "stockx.com",
         "https://stockx.com/sitemap.xml",
         re.compile(r"stockx\.com/[a-z].*[a-z]$"),
         stockx.read,
+        collected=False,
     ),
 }

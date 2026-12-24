@@ -10,7 +10,6 @@ shows the same base price.
 """
 
 import re
-
 from decimal import Decimal
 
 from parsel import Selector

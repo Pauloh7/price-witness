@@ -27,7 +27,7 @@ import itertools
 import time
 from collections.abc import Callable, Sequence
 from types import TracebackType
-from typing import Self
+from typing import Any, Self
 
 from price_witness.diagnose import Diagnosis, diagnose
 from price_witness.fetch import PAUSE, Page
@@ -51,15 +51,15 @@ class BrowserClient:
         self._proxies = itertools.cycle(proxies) if proxies else None
         self._headless = headless
         self._last: float | None = None
-        self._pw: object = None
-        self._browser: object = None
-        self._stealth: object = None
+        self._pw: Any = None
+        self._browser: Any = None
+        self._stealth: Any = None
 
     def __enter__(self) -> Self:
         from playwright.sync_api import sync_playwright
 
         self._pw = sync_playwright().start()
-        self._browser = self._pw.chromium.launch(headless=self._headless)  # type: ignore[union-attr]
+        self._browser = self._pw.chromium.launch(headless=self._headless)
         try:
             from playwright_stealth import Stealth
 
@@ -70,23 +70,23 @@ class BrowserClient:
 
     def __exit__(self, a: type[BaseException] | None, b: BaseException | None, c: TracebackType | None) -> None:
         if self._browser:
-            self._browser.close()  # type: ignore[union-attr]
+            self._browser.close()
         if self._pw:
-            self._pw.stop()  # type: ignore[union-attr]
+            self._pw.stop()
 
     def _wait_pause(self) -> None:
         if self._last is not None:
             self._sleep(max(0.0, self._last + self.pause - time.monotonic()))
 
-    def _new_context(self) -> object:
+    def _new_context(self) -> Any:
         proxy = {"server": next(self._proxies)} if self._proxies else None
-        ctx = self._browser.new_context(  # type: ignore[union-attr]
+        ctx = self._browser.new_context(
             locale="pt-BR",
             timezone_id="America/Sao_Paulo",
             proxy=proxy,
         )
         if self._stealth:
-            self._stealth.apply_stealth_sync(ctx)  # type: ignore[union-attr]
+            self._stealth.apply_stealth_sync(ctx)
         return ctx
 
     def page(self, url: str, wait_until: str = "networkidle", timeout: int = 30_000) -> Page:
@@ -94,18 +94,18 @@ class BrowserClient:
         ctx = None
         try:
             ctx = self._new_context()
-            pw_page = ctx.new_page()  # type: ignore[union-attr]
+            pw_page = ctx.new_page()
             response = pw_page.goto(url, wait_until=wait_until, timeout=timeout)
             status = response.status if response else None
             html = pw_page.content()
             headers: dict[str, str] = dict(response.headers) if response else {}
-            cookies = {c["name"] for c in ctx.cookies()}  # type: ignore[union-attr]
+            cookies = {c["name"] for c in ctx.cookies()}
             pw_page.close()
         except Exception as error:
             return Page(None, "", Diagnosis(Verdict.FETCH_ERROR, evidence=type(error).__name__))
         finally:
             if ctx:
-                ctx.close()  # type: ignore[union-attr]
+                ctx.close()
             self._last = time.monotonic()
 
         return Page(status, html, diagnose(status or 0, headers, cookies, html))
@@ -119,10 +119,12 @@ class CurlClient:
         try:
             from curl_cffi import requests as curl_requests
 
-            r = curl_requests.get(url, impersonate="chrome", timeout=timeout, proxies={"https": proxy} if proxy else None)
+            r = curl_requests.get(
+                url, impersonate="chrome", timeout=timeout, proxies={"https": proxy} if proxy else None
+            )
             status = r.status_code
             html = r.text
-            headers = dict(r.headers)
+            headers = {k: v or "" for k, v in r.headers.items()}
             cookies = set(r.cookies.keys())
         except Exception as error:
             return Page(None, "", Diagnosis(Verdict.FETCH_ERROR, evidence=type(error).__name__))

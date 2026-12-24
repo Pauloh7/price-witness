@@ -159,6 +159,13 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
 - Dois produtos cujas páginas nunca puderam ser lidas, um da KaBuM! e um da Decathlon, foram trocados em 23/12/2026.
 - Dois remédios controlados da Panvel saem como `layout_changed`: os dados internos dizem `InStoreOnly`, mas a página
   mostra preço e botão de compra. A página não diz qual está certo, então nada é gravado.
+- Oito lojas têm leitor, mas não podem ser acompanhadas: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy e
+  StockX, marcadas com `collected=False` em [`stores/__init__.py`](price_witness/stores/__init__.py) e fora das opções
+  do `track` e do `pairs` em [`cli.py`](price_witness/cli.py). As 15 páginas de teste delas estão em
+  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 22
+  páginas reais acima são as de [`tests/data/pages`](tests/data/pages).
+- O [`browser.py`](price_witness/browser.py) é um experimento: nenhum outro módulo o importa (busca no repositório em
+  23/12/2026).
 - O `robots.txt` é respeitado, e loja cujo `robots.txt` não pode ser lido não é coletada.
 
 ## Licença

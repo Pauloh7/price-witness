@@ -1,18 +1,18 @@
 """Zara. Witnesses: the JSON-LD ProductGroup (with per-variant offers) and ``zara.analyticsData`` (mainPrice).
 
-Zara uses ProductGroup, not Product: each colour × size is a variant with its own availability.
+Zara uses ProductGroup, not Product: each colour and size is a variant with its own availability.
 Not a marketplace. No Pix discount.
 """
 
 import json
 import re
-
 from decimal import Decimal
+from typing import Any
 
 from parsel import Selector
 
 from price_witness.models import LayoutChanged, Offer
-from price_witness.stores.base import available, brl, field, number, only, text_of
+from price_witness.stores.base import available, field, number, only, text_of
 
 ANALYTICS = re.compile(r"zara\.analyticsData\s*=\s*(\{.*?\})\s*;", re.DOTALL)
 
@@ -43,7 +43,7 @@ def read(html: str) -> list[Offer]:
         for item in data if isinstance(data, list) else [data]:
             if isinstance(item, dict) and item.get("@type") == "ProductGroup":
                 groups.append(item)
-    group: dict = only(groups, "JSON-LD ProductGroup")
+    group: dict[str, Any] = only(groups, "JSON-LD ProductGroup")
 
     group_name = " ".join(field(group, "name", str).split())
     h1_text = text_of(only(page.css("h1"), "h1"))

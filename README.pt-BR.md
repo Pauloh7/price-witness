@@ -54,6 +54,31 @@ eram do Boticário: uma página com 13 botões de compra em vez de um, e uma rec
 Uma, da Ultrafarma, estava "em estoque" na tela e `OutOfStock` nos dados. A última, da Telhanorte, listava três
 quantidades. Desde 24/12/2026 a coleta diária acompanha 30 produtos de cada uma dessas lojas.
 
+**Mais nove, ainda fora da coleta diária.** Motorola, Océane, Polishop, Arezzo e Renner estão no
+[`states.py`](price_witness/stores/states.py): a segunda testemunha delas é o estado a partir do qual a página é
+desenhada. As outras quatro estão no `shops.py`. Rodado em 24/12/2026, com 20 produtos por loja sorteados dos sitemaps:
+
+| Loja | Páginas | Lidas | O que confirma o JSON-LD |
+|---|---|---|---|
+| Arezzo | 20 | 20 | estado da página, tamanho por tamanho |
+| Océane | 20 | 20 | estado da página, e o valor a pagar no PIX |
+| Polishop | 20 | 20 | estado da página, e o carrinho que ela simula |
+| Ri Happy | 20 | 20 | preços no cartão e no PIX exibidos, botão de compra |
+| Zona Sul | 20 | 20 | preço exibido, botão de compra |
+| Tok&Stok | 20 | 19 | estado da página, preços no cartão e no PIX exibidos |
+| Renner | 20 | 18 | estado da página, botão de compra |
+| Motorola | 20 | 17 | estado da página, e o valor a pagar no PIX |
+| Americanas | 20 | 2 | preço exibido, aviso de esgotado, desconto do PIX no estado da página |
+
+Dos 20 endereços da Americanas, 18 responderam 404: o sitemap dela lista produtos que não existem mais. Três páginas da
+Motorola não tinham JSON-LD. A Tok&Stok tinha um produto "disponível" com zero peças. Na Renner, um produto estava
+descontinuado e o outro era um testador de loja a R$ 0,02, sem botão de compra.
+
+**Cinco lojas responderam e ficaram de fora.** Mizuno, Olympikus e Osklen anunciam desconto para pagar no PIX, e a página
+não diz quanto o produto custa com ele: o preço cheio seria gravado como preço no PIX. A Riachuelo só diz quem vende
+depois que o JavaScript roda, e nenhuma das 37 páginas dela estava esgotada. A Pague Menos tem o preço no JSON-LD e em
+cópias dele, sem nada que o confirme.
+
 **O mesmo produto em duas lojas era quase sempre do mesmo vendedor.** Panvel e Época tinham 14 produtos em comum à
 venda, casados pelo código de barras. Em 12 deles, quem vendia no site da Panvel era a própria Época. Nos 12, o preço na
 Panvel era igual, até o centavo, ao preço no cartão da Época, enquanto o site da Época cobrava 5% menos no PIX.
@@ -116,10 +141,10 @@ responde a este cliente com um desafio.
 ## Os leitores percebem mesmo?
 
 Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
-47 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
+69 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
 
-- 37.704 páginas estragadas
-- 6.148 recusadas, e as outras lidas exatamente como antes
+- 47.302 páginas estragadas
+- 9.824 recusadas, e as outras lidas exatamente como antes
 - 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
   some do resultado. Nenhum preço é afetado
 
@@ -160,7 +185,7 @@ price-witness page site                          # grava a página pública em s
 O `pairs` usa as palavras do endereço só para escolher o que ler. Quem decide se as duas páginas são do mesmo produto é
 o código de barras, com o dígito verificador conferido; códigos que a loja criou para uso interno são ignorados.
 
-Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as outras, escreva um
+Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Se o preço só aparece depois que o JavaScript roda, use o `stores/states.py`. Para as outras, escreva um
 `read(html) -> list[Offer]` com as funções de `stores/base.py`. Depois coloque-a em `STORES` e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas passa a cobri-la sem código novo.
 
 ## Limites
@@ -171,14 +196,18 @@ Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as 
   geral.
 - Os preços são os de um visitante sem login e sem CEP informado. A Panvel usa um CEP padrão, de Porto Alegre. O frete
   não está incluído.
-- Fora da Panvel e da Drogaria São Paulo, o nome do vendedor vem de um lugar só da página.
+- Fora da Panvel, da Drogaria São Paulo, da Motorola e da Océane, o nome do vendedor vem de um lugar só da página.
 - Lupo, Natura, Brastemp e Consul não dizem o vendedor no JSON-LD, então é gravada a própria loja. Na Brastemp e na
   Consul isso exige que o botão de compra traga o vendedor 1.
+- Arezzo, Tok&Stok e Zona Sul não dizem o vendedor em lugar nenhum da página, então é gravada a própria loja. A Polishop
+  também não diz, e é gravada quando o estado da página traz o vendedor 1.
+- Nenhuma página esgotada foi encontrada na Renner nem na Zona Sul, então página sem o botão de compra é recusada. Na
+  Renner, só é lido o tamanho com que a página abre.
 - A Ultrafarma tem produtos com um preço para uma unidade e outro para várias. Eles são recusados, porque o preço no PIX
   exibido é o de várias.
 - O estoque da Telhanorte é o mostrado a um visitante que não informou o CEP. Se ele muda com a região, não foi
   conferido.
-- KaBuM!, Dafiti, Natura e Ultrafarma não publicam código de barras, então não são comparadas com outras lojas.
+- KaBuM!, Dafiti, Natura, Ultrafarma, Arezzo, Renner e Tok&Stok não publicam código de barras, então não são comparadas com outras lojas.
 - Quando a KaBuM! oferece um pagamento único no cartão, a página mostra um terceiro preço; o preço no cartão fica vazio.
 - A Dafiti serve dois layouts de página, e só um é lido; o outro sai como `layout_changed`. Numa rodada anterior, 11 dos
   18 endereços sorteados do sitemap dela responderam 404.
@@ -191,7 +220,7 @@ Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as 
 - Oito lojas têm leitor, mas não podem ser acompanhadas: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy e
   StockX, marcadas com `collected=False` em [`stores/__init__.py`](price_witness/stores/__init__.py) e fora das opções
   do `track` e do `pairs` em [`cli.py`](price_witness/cli.py). As 15 páginas de teste delas estão em
-  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 47
+  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 69
   páginas reais acima são as de [`tests/data/pages`](tests/data/pages).
 - O [`browser.py`](price_witness/browser.py) é um experimento: nenhum outro módulo o importa (busca no repositório em
   23/12/2026).

@@ -52,8 +52,36 @@ KEEP = {
     " | //button[contains(.,'adicionar à sacola') or contains(.,'me avise')]",
     "ultrafarma": "//h2[contains(@class,'product-title')] | //*[contains(@class,'product-references')]//strong"
     " | //*[contains(@class,'product-details')]",
+    "motorola": "//h1",
+    "oceane": "//h1",
+    "polishop": "//h1",
+    "arezzo": "//h1",
+    "renner": "//h1 | //button[contains(@class,'ProductInformation_actionBuy__')]"
+    " | //*[contains(@class,'SoldAndDeliveredBy_container__')]",
+    "americanas": "//h1 | //*[contains(@class,'ProductPrice_productPrice__') or contains(@class,'SoldBy_soldBy__')"
+    " or contains(@class,'ProductPrice_paymentFormat__')]"
+    " | //*[contains(@class,'ProductUnavailable_unavailableText__')]",
+    "tokstok": "//h1 | //*[@data-testid='prices']",
+    "rihappy": "//h1 | //*[@data-testid='buy-button'] | //span[contains(@class,'font-extrabold')]"
+    " | //p[contains(.,'PIX') or contains(.,'Vendido e entregue por') or contains(.,'Poxa!') or contains(.,'Cod: ')]",
+    "zonasul": "//h1 | //main//p[contains(.,'Código do Produto')] | //main//button[contains(@aria-label,'ao carrinho')]"
+    " | //main//span[contains(@class,'text-2xl')]",
 }
 KEEP["consul"] = KEEP["brastemp"]
+# What the readers use of the page's state, written as the path to it. A list is kept whole, except for `Installments`.
+PROPS = {
+    "americanas": "data.product.sellers.commertialOffer.AvailableQuantity data.product.sellers.commertialOffer.teasers",
+    "polishop": "data.product.sku data.product.offers.offers.price data.product.offers.offers.quantity"
+    " data.product.offers.offers.seller data.product.cartSimulation.items.availability"
+    " data.product.cartSimulation.items.price data.product.cartSimulation.paymentData.installmentOptions",
+    "arezzo": "product.priceFormattedDiscountPix product.variantOptions.code product.variantOptions.displayText"
+    " product.variantOptions.priceData.value product.variantOptions.discountPrice.value"
+    " product.variantOptions.stock.stockLevel",
+    "renner": "product.skuId product.outOfStock product.purchasable product.salePriceFormatted"
+    " product.listPriceFormatted product.variants",
+    "tokstok": "product.id product.stockAvailability product.availableQuantity product.simulationPrice",
+}
+VTEX = "itemId name ean sellers sellerName commertialOffer AvailableQuantity spotPrice Price Installments"
 NEXT_DATA = {"kabum", "epoca", "hering"}
 DROP = re.compile(r"(?i)descri|image|review|token|video|breadcrumb|specification|benefits|photo|rating|menu|html")
 STATE = "window.pageData="
@@ -72,6 +100,46 @@ def cut(node: object) -> object:
     if isinstance(node, list):
         return [cut(v) for v in node]
     return node
+
+
+def pick(node: object, paths: list[str]) -> object:
+    """Only these paths of the data, such as `product.offers.price`."""
+    if isinstance(node, list):
+        return [pick(x, paths) for x in node]
+    if not isinstance(node, dict) or "" in paths:
+        return node
+    wanted: dict[str, list[str]] = {}
+    for path in paths:
+        key, _, rest = path.partition(".")
+        wanted.setdefault(key, []).append(rest)
+    return {k: pick(v, wanted[k]) for k, v in node.items() if k in wanted}
+
+
+def vtex(state: dict[str, dict[str, object]]) -> dict[str, object]:
+    """The product, its options, their sellers and offers, and two of the many ways to pay: by Pix, and by card."""
+    kept: dict[str, object] = {}
+
+    def follow(key: str) -> None:
+        part = state[key]
+        if part["__typename"] == "Product":
+            kept[key] = {"__typename": "Product", "items": part["items"]}
+        elif part["__typename"] == "Installment":
+            kept[key] = {k: part[k] for k in ("PaymentSystemName", "Value", "TotalValuePlusInterestRate")}
+        else:
+            kept[key] = {k: v for k, v in part.items() if k in VTEX.split()}
+        result = kept[key]
+        assert isinstance(result, dict)
+        if ways := result.get("Installments"):
+            pix = [way for way in ways if state[way["id"]]["PaymentSystemName"] == "Pix"]
+            card = [way for way in ways if state[way["id"]]["TotalValuePlusInterestRate"] == part["Price"]]
+            result["Installments"] = pix + [way for way in card if way not in pix][:1]
+        for links in result.values():
+            for link in links if isinstance(links, list) else [links]:
+                if isinstance(link, dict) and "id" in link:
+                    follow(link["id"])
+
+    follow(next(k for k, v in state.items() if isinstance(v, dict) and v.get("__typename") == "Product"))
+    return kept
 
 
 def items(node: object) -> list[object]:
@@ -96,6 +164,11 @@ def script(store: str, element: html.HtmlElement) -> str | None:
         keys = ("itemId", "nameComplete", "ean", "unitMultiplier", "AvailableQuantity")
         parts = {k: {x: v[x] for x in keys if x in v} for k, v in json.loads(text).items() if isinstance(v, dict)}
         return json.dumps({k: v for k, v in parts.items() if v}, ensure_ascii=False)
+    if store in ("motorola", "oceane") and element.getparent().get("data-varname") == "__STATE__":
+        return json.dumps(vtex(json.loads(text)), ensure_ascii=False)
+    if element.get("id") == "__NEXT_DATA__" and store in PROPS:
+        props = pick(json.loads(text)["props"]["pageProps"], PROPS[store].split())
+        return json.dumps({"props": {"pageProps": props}}, ensure_ascii=False)
     if element.get("id") == "ng-state":
         return json.dumps({"productState": cut(json.loads(text)["productState"])}, ensure_ascii=False)
     if element.get("id") == "__NEXT_DATA__" and store in NEXT_DATA:

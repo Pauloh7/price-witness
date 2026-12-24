@@ -19,6 +19,7 @@ from price_witness.stores import (
     panvel,
     pichau,
     shops,
+    states,
     stockx,
     terabyte,
     zara,
@@ -104,6 +105,53 @@ STORES = {
         # Brands and products are in the same list, and only the brands say so.
         re.compile(r"ultrafarma\.com\.br/(?!marca/)[^/]+$"),
         shops.ULTRAFARMA.read,
+        children=None,
+    ),
+    "motorola": Store(
+        "www.motorola.com.br", "https://www.motorola.com.br/sitemap.xml", re.compile(r"/p$"), states.MOTOROLA.read
+    ),
+    "oceane": Store(
+        "www.oceane.com.br", "https://www.oceane.com.br/sitemap.xml", re.compile(r"/p$"), states.OCEANE.read
+    ),
+    "polishop": Store(
+        "www.polishop.com.br", "https://www.polishop.com.br/sitemap.xml", re.compile(r"/p$"), states.POLISHOP.read
+    ),
+    "arezzo": Store(
+        "www.arezzo.com.br",
+        "https://www.arezzo.com.br/sitemap.xml",
+        re.compile(r"/p/\w+$"),
+        states.AREZZO.read,
+        re.compile(r"/PRODUCT-"),
+    ),
+    "renner": Store(
+        "www.lojasrenner.com.br",
+        "https://www.lojasrenner.com.br/sitemap.xml",
+        re.compile(r"/p/.+/A-"),
+        states.RENNER.read,
+        re.compile(r"/detail\d+\.xml"),
+    ),
+    "americanas": Store(
+        "www.americanas.com.br",
+        "https://www.americanas.com.br/sitemap.xml",
+        re.compile(r"/p$"),
+        shops.AMERICANAS.read,
+    ),
+    "tokstok": Store(
+        "www.tokstok.com.br",
+        "https://www.tokstok.com.br/sitemap.xml",
+        re.compile(r"/p$"),
+        shops.TOKSTOK.read,
+        re.compile(r"/sitemap-produtos\.xml$"),
+    ),
+    "rihappy": Store(
+        "www.rihappy.com.br", "https://www.rihappy.com.br/sitemap.xml", re.compile(r"/p$"), shops.RIHAPPY.read
+    ),
+    "zonasul": Store(
+        "www.zonasul.com.br",
+        "https://www.zonasul.com.br/sitemap.xml",
+        # Sections and products are in the same list.
+        re.compile(r"/p$"),
+        shops.ZONASUL.read,
         children=None,
     ),
     "terabyte": Store(

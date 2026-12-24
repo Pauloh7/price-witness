@@ -162,6 +162,15 @@ class History:
             " GROUP BY store, verdict, protection ORDER BY store, pages DESC"
         ).fetchall()
 
+    def present(self) -> dict[str, set[str]]:
+        """The protections seen on the latest page of each followed address, by store."""
+        found: dict[str, set[str]] = {}
+        for row in self.db.execute(
+            "SELECT DISTINCT store, present FROM reading WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
+        ):
+            found.setdefault(row["store"], set()).update(p for p in row["present"].split(", ") if p)
+        return found
+
     @staticmethod
     def day_of(read_at: str) -> str:
         return (datetime.fromisoformat(read_at) - timedelta(hours=3)).date().isoformat()
@@ -180,13 +189,14 @@ class History:
         return [(code, rows) for code, rows in sorted(groups.items()) if len({r["store"] for r in rows}) > 1]
 
 
+def plain(name: str | None) -> str:
+    """The name without capitals, accents and extra spaces."""
+    letters = unicodedata.normalize("NFKD", name or "")
+    return " ".join("".join(c for c in letters if not unicodedata.combining(c)).casefold().split())
+
+
 def one_seller(rows: Iterable[sqlite3.Row]) -> bool:
     """Whether all the offers have the same seller. Stores write one name with other capitals and accents."""
-
-    def plain(name: str | None) -> str:
-        letters = unicodedata.normalize("NFKD", name or "")
-        return " ".join("".join(c for c in letters if not unicodedata.combining(c)).casefold().split())
-
     names = {plain(row["seller"]) for row in rows}
     return len(names) == 1 and names != {""}
 

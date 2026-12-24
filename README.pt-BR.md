@@ -101,6 +101,9 @@ um desafio da Cloudflare, depois um 403 sem nenhuma proteção conhecida. O moti
 página](https://pauloh7.github.io/price-witness/) mostra uma visita por dia e o que mudou desde a visita anterior. À
 loja que recusa o `robots.txt` não se pede mais nada.
 
+A página começa com um mapa de todas as lojas: as 14 com preços lidos e as 15 dessas visitas. Cada uma fica no grupo do
+seu último resultado: preços lidos, página inicial aberta, desafio, recusa ou sem resultado.
+
 O `diagnose.py` separa dois fatos: a proteção está *presente* quando o cookie ou script dela vem numa página normal, e
 *agiu* quando a página é dela. Três tipos de desafio são separados: o **captcha**, que exige um humano para resolver, a
 **prova de JS**, que roda sozinha e grava um cookie se o navegador passar, e o **redirecionamento** que leva um token de

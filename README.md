@@ -98,6 +98,9 @@ a Cloudflare challenge, then a 403 with no known protection in it. The reason wa
 page](https://pauloh7.github.io/price-witness/) shows one visit a day and what changed since the visit before. A store
 that refuses its `robots.txt` is not asked for anything else.
 
+The page opens with a map of all the stores, the 14 whose prices are read and the 15 of these visits. Each one is in
+the group of its latest result: prices read, front page open, challenge, refused, or no result.
+
 `diagnose.py` keeps two facts apart: a protection is *present* when its cookie or script comes with a normal page, and
 it *acted* when the page is its own. Three kinds of challenge are told apart: a **captcha** a human has to solve, a **JS
 check** that runs alone and sets a cookie if the browser passes, and a **redirect** carrying a token. Ten of these

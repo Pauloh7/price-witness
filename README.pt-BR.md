@@ -52,7 +52,7 @@ mostra o preço e o estoque. Rodado em 23/12/2026, com 20 produtos por loja sort
 Das sete que não foram lidas, três eram vendidas por outro vendedor dentro dos sites da Brastemp e da Consul. Duas
 eram do Boticário: uma página com 13 botões de compra em vez de um, e uma recusa com status 403 (`blocked`).
 Uma, da Ultrafarma, estava "em estoque" na tela e `OutOfStock` nos dados. A última, da Telhanorte, listava três
-quantidades. Essas oito lojas ainda não estão na página pública: ela mostra as seis primeiras.
+quantidades. Desde 24/12/2026 a coleta diária acompanha 30 produtos de cada uma dessas lojas.
 
 **O mesmo produto em duas lojas era quase sempre do mesmo vendedor.** Panvel e Época tinham 14 produtos em comum à
 venda, casados pelo código de barras. Em 12 deles, quem vendia no site da Panvel era a própria Época. Nos 12, o preço na
@@ -113,10 +113,10 @@ responde a este cliente com um desafio.
 ## Os leitores percebem mesmo?
 
 Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
-45 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
+47 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
 
-- 36.211 páginas estragadas
-- 5.997 recusadas, e as outras lidas exatamente como antes
+- 37.704 páginas estragadas
+- 6.148 recusadas, e as outras lidas exatamente como antes
 - 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
   some do resultado. Nenhum preço é afetado
 
@@ -171,7 +171,6 @@ Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as 
 - Fora da Panvel e da Drogaria São Paulo, o nome do vendedor vem de um lugar só da página.
 - Lupo, Natura, Brastemp e Consul não dizem o vendedor no JSON-LD, então é gravada a própria loja. Na Brastemp e na
   Consul isso exige que o botão de compra traga o vendedor 1.
-- Nenhuma página de produto esgotado do Boticário apareceu entre as salvas, então o leitor dele recusa esse estado.
 - A Ultrafarma tem produtos com um preço para uma unidade e outro para várias. Eles são recusados, porque o preço no PIX
   exibido é o de várias.
 - O estoque da Telhanorte é o mostrado a um visitante que não informou o CEP. Se ele muda com a região, não foi
@@ -189,7 +188,7 @@ Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as 
 - Oito lojas têm leitor, mas não podem ser acompanhadas: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy e
   StockX, marcadas com `collected=False` em [`stores/__init__.py`](price_witness/stores/__init__.py) e fora das opções
   do `track` e do `pairs` em [`cli.py`](price_witness/cli.py). As 15 páginas de teste delas estão em
-  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 45
+  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 47
   páginas reais acima são as de [`tests/data/pages`](tests/data/pages).
 - O [`browser.py`](price_witness/browser.py) é um experimento: nenhum outro módulo o importa (busca no repositório em
   23/12/2026).

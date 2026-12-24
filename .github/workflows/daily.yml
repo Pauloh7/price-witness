@@ -79,7 +79,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           sqlite3 -bail prices.db .dump > prices.sql
-          test "$(wc -c < prices.sql)" -ge "$(wc -c < data/prices.sql)"
+          # Never fewer readings than before. The size proves nothing: a new format may be smaller.
+          readings() { grep -c '^INSERT INTO reading ' "$1"; }
+          test "$(readings prices.sql)" -ge "$(readings data/prices.sql)"
           mv prices.sql data/prices.sql
           cd data
           git config user.name "github-actions[bot]"

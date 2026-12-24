@@ -153,10 +153,11 @@ price that came from one place only.
 
 [`daily.yml`](.github/workflows/daily.yml) reads every followed product and visits the 15 stores of the radar once a day
 on a GitHub runner, saves the history as SQL text on the [`data`](https://github.com/Pauloh7/price-witness/tree/data)
-branch, and publishes the page. The run ends red when a store reads less than 80% of its products, and what was read is
-still saved and published. It also opens an issue, one at a time. Up to three of the pages that could not be read, per
-store, stay attached to the run for 14 days (`failed-pages`), with the address and the reason. Every number and
-sentence about the prices on the page is computed from the history, including the headline.
+branch, and publishes the page. Every reading is kept, but its offers are written only when something in them changed;
+the views `readings` and `offers` give each reading in full. The run ends red when a store reads less than 80% of its
+products, and what was read is still saved and published. It also opens an issue, one at a time. Up to three of the
+pages that could not be read, per store, stay attached to the run for 14 days (`failed-pages`), with the address and the
+reason. Every number and sentence about the prices on the page is computed from the history, including the headline.
 
 ## Usage
 

@@ -28,13 +28,14 @@ class Result:
 
 def product_urls(client: Client, store: Store, files: int, rng: random.Random) -> list[str]:
     """Product addresses from up to `files` product sitemaps, drawn at random."""
-    index = [unescape(x) for x in LOC.findall(client.sitemap(store.sitemap))]
-    children = [x for x in index if store.children.search(x)]
-    if not children:
-        raise LayoutChanged(f"{store.host}: the sitemap index lists no product file")
-    urls: list[str] = []
-    for child in rng.sample(children, min(files, len(children))):
-        urls += [unescape(x) for x in LOC.findall(client.sitemap(child)) if store.product_url.search(unescape(x))]
+    listed = [unescape(x) for x in LOC.findall(client.sitemap(store.sitemap))]
+    if store.children:
+        children = [x for x in listed if store.children.search(x)]
+        if not children:
+            raise LayoutChanged(f"{store.host}: the sitemap index lists no product file")
+        chosen = rng.sample(children, min(files, len(children)))
+        listed = [unescape(x) for child in chosen for x in LOC.findall(client.sitemap(child))]
+    urls = [x for x in listed if store.product_url.search(x)]
     if not urls:
         raise LayoutChanged(f"{store.host}: the product sitemaps list no product")
     return urls

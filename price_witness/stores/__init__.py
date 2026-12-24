@@ -18,6 +18,7 @@ from price_witness.stores import (
     nike,
     panvel,
     pichau,
+    shops,
     stockx,
     terabyte,
     zara,
@@ -30,8 +31,8 @@ class Store:
     sitemap: str
     product_url: re.Pattern[str]
     read: Callable[[str], list[Offer]]
-    # In a sitemap index, which children list products.
-    children: re.Pattern[str] = re.compile(r"product")
+    # In a sitemap index, which children list products. None when the sitemap is not an index and lists them itself.
+    children: re.Pattern[str] | None = re.compile(r"product")
     # False when the reader was only tried on pages built by hand: no page of the store went through the client yet.
     collected: bool = True
 
@@ -66,6 +67,44 @@ STORES = {
         re.compile(r"-\d+\.html$"),
         dafiti.read,
         re.compile(r"dft_br_sitemap_\d+\.xml$"),
+    ),
+    "hering": Store(
+        "www.hering.com.br", "https://www.hering.com.br/sitemap.xml", re.compile(r"/p$"), shops.HERING.read
+    ),
+    "lupo": Store("www.lupo.com.br", "https://www.lupo.com.br/sitemap.xml", re.compile(r"/products/"), shops.LUPO.read),
+    "brastemp": Store(
+        "www.brastemp.com.br", "https://www.brastemp.com.br/sitemap.xml", re.compile(r"/p$"), shops.BRASTEMP.read
+    ),
+    "consul": Store(
+        "www.consul.com.br", "https://www.consul.com.br/sitemap.xml", re.compile(r"/p$"), shops.CONSUL.read
+    ),
+    "telhanorte": Store(
+        "www.telhanorte.com.br",
+        "https://www.telhanorte.com.br/sitemap.xml",
+        re.compile(r"/p$"),
+        shops.TELHANORTE.read,
+    ),
+    "boticario": Store(
+        "www.boticario.com.br",
+        "https://www.boticario.com.br/sitemap-index.xml",
+        re.compile(r"/produto/"),
+        shops.BOTICARIO.read,
+        re.compile(r"/produto\.xml$"),
+    ),
+    "natura": Store(
+        "www.natura.com.br",
+        "https://www.natura.com.br/on/demandware.store/Sites-NatBrazil-Site/default/Feed-SiteMap",
+        re.compile(r"/p/.+/NATBRA-\w+$"),
+        shops.NATURA.read,
+        children=None,
+    ),
+    "ultrafarma": Store(
+        "www.ultrafarma.com.br",
+        "https://www.ultrafarma.com.br/sitemap.xml",
+        # Brands and products are in the same list, and only the brands say so.
+        re.compile(r"ultrafarma\.com\.br/(?!marca/)[^/]+$"),
+        shops.ULTRAFARMA.read,
+        children=None,
     ),
     "terabyte": Store(
         "www.terabyteshop.com.br",

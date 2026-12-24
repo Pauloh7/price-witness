@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<body ng-app="LeanCommerce.Loja">
+    
+        
+    
+    
+
+    <div class="layout">
+        
+        
+
+
+
+
+        
+        <main>
+            
+
+
+<div class="pdp" ng-controller="PdpV2Controller">
+    
+    
+    <div class="pdp-details">
+        
+
+
+        <div class="product">
+            <h2 class="product-title">Lugano 12/250mcg 60 Cápsulas</h2>
+            <div class="product-container">
+                <div class="product-references-images-tags-cards">
+                    <div class="product-references-rating-actions">
+                        <div class="product-references">
+                            
+                            <div>
+                                Código:
+                                <strong>808623</strong>
+                            </div>
+                        </div>
+
+
+                        
+                            
+                    </div>
+                    
+                    
+
+
+
+
+                </div>
+                
+
+<div class="product-details">
+    
+    <div class="product-details-sold-freight-gift">
+        <div class="product-sold-by-company">
+            <span>Vendido e entregue por:</span>
+            <img src="/Content/v2/images/ultrafarma/ultrafarma-logo-blue.png" alt="Logo Ultrafarma" title="Ultrafarma">
+        </div>
+            <span class="product-stock available">
+                Em estoque
+            </span>
+    </div>
+
+    <div class="product-price-info">
+    <div class="product-old-price-info">
+            <p class="subtitle">De</p>
+            <s>
+                R$
+                <span style="display:contents" data-preco-prefixo="false" data-preco="111,190">111,19</span>
+            </s>
+            <div>
+                <div class="tag-discount">
+                    <span>
+                        17%
+                        OFF
+                    </span>
+                </div>
+
+            </div>
+    </div>
+    <div class="product-price-parcel">
+            <p class="subtitle">Por</p>
+            <span style="display:contents" data-preco-prefixo="true" data-preco="92,290">R$ 92,29</span>
+                <p>
+                    em
+                    3x
+                    <b data-preco-prefixo="true" data-preco="30,763"> R$ 30,76</b>  sem juros
+                </p>
+
+    </div>
+
+    
+        <div class="product-price-pix">
+            <p class="subtitle">Pix</p>
+            <b data-preco-prefixo="true" data-preco="89,520">
+                R$ 89,52
+            </b>
+                <span class="product-discount-parcel">(3% desconto)</span>
+        </div>
+</div>
+    
+            <div class="product-actions-buttons">
+                <div class="item-counter">
+                    <button type="button" ng-disabled="pdpForm.quantidade &lt;= 0" ng-click="diminuirQuantidade('808623', pdpForm.quantidade, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 Cápsulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respiratórios&quot;,&quot;Preco&quot;:&quot;92.290&quot;}, true); $event.stopPropagation()">-</button>
+                    <div class="input-wrapper">
+                        <input type="text" ng-show="pdpForm.quantidade &gt; 0" ng-model="pdpForm.quantidade" ng-readonly="true" ui-number-mask="0" ui-hide-group-sep maxlength="5">
+
+                        <span class="fake-value" ng-if="pdpForm.quantidade == 0">0</span>
+                    </div>
+                    <button type="button" ng-disabled="Produto.QuantidadeMaximaVenda != null &amp;&amp; Produto.QuantidadeMaximaVenda &gt; 0 &amp;&amp; pdpForm.quantidade &gt;= Produto.QuantidadeMaximaVenda" ng-click="incrementarQuantidade('808623', pdpForm.quantidade, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 Cápsulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respiratórios&quot;,&quot;Preco&quot;:&quot;92.290&quot;}, true);">+</button>
+                </div>
+                <button class="button-component" type="button" ng-click="comprarItem('808623', 1, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 Cápsulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respiratórios&quot;,&quot;Preco&quot;:&quot;92.290&quot;})">
+                    Comprar
+                </button>
+                
+            </div>
+            <!--<div class="product-actions-buttons">
+                <div class="item-counter">
+                    <button type="button" ng-disabled="pdpForm.quantidade <= 0" ng-click="diminuirQuantidade('808623', pdpForm.quantidade, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 C&#225;psulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respirat&#243;rios&quot;,&quot;Preco&quot;:&quot;92.290&quot;}); $event.stopPropagation()">-</button>
+                    <input type="text" ng-show="pdpForm.quantidade > 0" ng-model="pdpForm.quantidade" ng-readonly="true" ui-number-mask="0" ui-hide-group-sep maxlength="5" />
+                    <img ng-if="pdpForm.quantidade == 0"
+                         src="~/Content/v2/images/icons/basket-blue.png"
+                         alt="Cesta Azul"
+                         class="icon shopping-icon"
+                         ng-click="$event.stopPropagation()" />
+                    <button type="button" ng-disabled="Produto.QuantidadeMaximaVenda != null && Produto.QuantidadeMaximaVenda > 0 && pdpForm.quantidade >= Produto.QuantidadeMaximaVenda" ng-click="incrementarQuantidade('808623', pdpForm.quantidade, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 C&#225;psulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respirat&#243;rios&quot;,&quot;Preco&quot;:&quot;92.290&quot;}); $event.stopPropagation()">+</button>
+                </div>
+                <button class="button-component" type="button" ng-click="comprarItem('808623', 1, {&quot;Nome&quot;:&quot;Lugano 12/250mcg 60 C&#225;psulas&quot;,&quot;Marca&quot;:&quot;EUROFARMA&quot;,&quot;Categoria&quot;:&quot;Asma e Problemas Respirat&#243;rios&quot;,&quot;Preco&quot;:&quot;92.290&quot;})">
+                    Comprar
+                </button>-->
+            <!--</div>-->
+            <div class="so-component">
+                <div class="so-component-item" ng-controller="ClubeSidneyPdpController">
+                    <a class="so-component-item-content" ng-href="{{ clube ? '/central-do-cliente/clube-sidney-oliveira' : '/clube-sidney-oliveira' }}">
+                        <div class="club-header-images">
+                            <img src="/Content/v2/images/sidney-oliveira-club/sub-logo.png?v=4" alt="Logo Clube Sidney Oliveira" name="logo" class="logo">
+                            <span>CLUBE SIDNEY OLIVEIRA</span>
+                        </div>
+                        <div class="so-component-message">
+                            
+                            <p ng-if="clube">
+                                *Clique aqui, consulte seu <b>saldo disponível</b> e regulamento!
+                            </p>
+                            <p ng-if="!clube">
+                                Clique aqui, faça parte do Clube e receba <b>cashbacks</b> por suas compras!
+                            </p>
+                        </div>
+                    </a>
+                </div>
+        </div>
+
+
+
+
+    
+
+    
+
+</div>
+
+
+
+
+
+
+
+            </div>
+
+        </div>
+                
+
+        
+
+    
+    
+
+
+            
+            <div id="wc-power-page" class="product-details-section"></div>
+            
+                    
+            <div id="standoutDivAutomatico" class="product-details-section"></div>
+            
+            </div>
+
+
+    
+    
+
+
+
+    
+
+
+
+    
+
+
+</div>
+
+    <script type="application/ld+json">{"@context": "https://schema.org/", "@type": "Product", "name": "Lugano 12/250mcg 60 C&#225;psulas", "sku": "808623", "brand": {"@type": "Thing", "name": "EUROFARMA"}, "offers": {"@type": "Offer", "url": "https://www.ultrafarma.com.br/lugano-12250-mcg-com-60-capsulas", "priceCurrency": "BRL", "price": "92.29", "priceValidUntil": "2026-12-23", "itemCondition": "https://schema.org/NewCondition", "availability": "https://schema.org/InStock", "seller": {"@type": "Organization", "name": "Ultrafarma"}}}</script>
+
+
+
+
+
+    
+
+
+
+
+
+
+        </main>
+        
+        
+
+
+        
+
+
+        
+
+
+        
+        
+
+            
+    
+        
+
+        
+        
+    
+    
+    
+    
+        
+            
+
+
+        
+        
+
+    </div>
+</body>
+</html>

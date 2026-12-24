@@ -2,8 +2,8 @@
 
 *[Leia em português](README.pt-BR.md)*
 
-A price monitor for six Brazilian stores that records a price only when **two parts of the page agree on it**, and
-that never mistakes a block for a sold-out product.
+A price monitor that reads 14 Brazilian stores and records a price only when **two parts of the page agree on it**. It
+never mistakes a block for a sold-out product.
 
 **[See today's prices](https://pauloh7.github.io/price-witness/)**: a page rebuilt every day from the collected history.
 
@@ -32,6 +32,26 @@ Run on 2026-12-23: 135 random or paired products, one request every 3 seconds pe
 | Decathlon | 25 | 24 | JSON-LD, page state |
 
 The page that was refused, a kit, had two different barcodes.
+
+**Eight more stores, one reader.** They all describe the product in JSON-LD, so they share
+[`jsonld.py`](price_witness/stores/jsonld.py), and [`shops.py`](price_witness/stores/shops.py) says where each page
+shows its price and its stock. Run on 2026-12-23, 20 products per store drawn from the sitemaps:
+
+| Store | Pages | Read | What confirms the JSON-LD |
+|---|---|---|---|
+| Hering | 20 | 20 | price on display, size buttons, buy button |
+| Lupo | 20 | 20 | price on display, size buttons, buy button |
+| Natura | 20 | 20 | price on display, buy button |
+| Brastemp | 20 | 19 | price on display, stock state, buy button |
+| Telhanorte | 20 | 19 | second JSON-LD product, page state, Pix and card prices on display |
+| Ultrafarma | 20 | 19 | card price on display, and the Pix price against its discount |
+| Boticário | 20 | 18 | price on display, and the one inside the buy button |
+| Consul | 20 | 18 | price on display, stock state, buy button |
+
+Of the seven that were not read, three were sold by another seller inside Brastemp's and Consul's sites. Two were at
+Boticário: a page with 13 buy buttons instead of one, and a refusal with status 403 (`blocked`).
+One, at Ultrafarma, was "in stock" on display and `OutOfStock` in the data. The last, at Telhanorte, listed three
+quantities. These eight stores are not on the public page yet: it shows the first six.
 
 **The same product in two stores was usually the same seller.** Panvel and Época had 14 products in common on sale,
 matched by barcode. In 12 of them the seller on Panvel's site was Época itself. In all 12, Panvel's price was equal to
@@ -90,10 +110,10 @@ a challenge.
 ## Do the readers really notice?
 
 Fixed pages in a test only prove that the reader works on the day they were saved. So `tests/test_mutations.py`
-takes 22 real pages and damages them one element, one amount or one JSON value at a time:
+takes 45 real pages and damages them one element, one amount or one JSON value at a time:
 
-- 19,560 damaged pages
-- 3,514 refused, and the others read exactly as before
+- 36,211 damaged pages
+- 5,997 refused, and the others read exactly as before
 - 2 silent errors, both of them the same gap: Dafiti shows a sold-out size in a single place, and without it the
   size is missing from the result. No price is affected
 
@@ -134,8 +154,8 @@ price-witness page site                          # write the public page to site
 `pairs` uses the words in the address only to choose what to read. Whether two pages are the same product is decided
 by the barcode, with its check digit verified; codes that a store made up for internal use are ignored.
 
-To add a store, write a `read(html) -> list[Offer]` that uses the helpers in `stores/base.py`, add it to `STORES`,
-and save a page with `scripts/slim.py`. The mutation test then covers it with no extra code.
+To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other, write a `read(html) -> list[Offer]` that uses the helpers in
+`stores/base.py`. Then add it to `STORES` and save a page with `scripts/slim.py`. The mutation test then covers it with no extra code.
 
 ## Limits
 
@@ -146,7 +166,14 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
 - Prices are for a visitor who did not log in or inform a postal code. Panvel uses a default one, in Porto Alegre.
   Shipping is not included.
 - Outside Panvel and Drogaria São Paulo, the seller's name comes from one place on the page.
-- KaBuM! and Dafiti do not publish a barcode, so they are not compared with other stores.
+- Lupo, Natura, Brastemp and Consul do not name the seller in the JSON-LD, so the store itself is recorded. At Brastemp
+  and Consul this requires the buy button to have seller 1.
+- No sold-out page of Boticário was found among the ones saved, so its reader refuses that state.
+- Ultrafarma has products with one price for a single unit and another for several. They are refused, because the Pix
+  price on display is the one for several.
+- Telhanorte's stock is the one shown to a visitor who did not inform a postal code. Whether it changes with the
+  region was not checked.
+- KaBuM!, Dafiti, Natura and Ultrafarma do not publish a barcode, so they are not compared with other stores.
 - When KaBuM! offers a single card payment, the page shows a third price; the card price is then left empty.
 - Dafiti serves two page layouts, and only one is read; the other is reported as `layout_changed`. In an earlier run,
   11 of the 18 addresses drawn from its sitemap answered 404.
@@ -159,7 +186,7 @@ and save a page with `scripts/slim.py`. The mutation test then covers it with no
 - Eight stores have a reader but cannot be followed: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy and
   StockX, marked `collected=False` in [`stores/__init__.py`](price_witness/stores/__init__.py) and left out of the
   choices of `track` and `pairs` in [`cli.py`](price_witness/cli.py). Their 15 test pages are in
-  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 22 real
+  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 45 real
   pages above are the ones in [`tests/data/pages`](tests/data/pages).
 - [`browser.py`](price_witness/browser.py) is an experiment: no other module imports it (search of the repository on
   2026-12-23).

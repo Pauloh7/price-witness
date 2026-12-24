@@ -2,8 +2,8 @@
 
 *[Read in English](README.md)*
 
-Um monitor de preços de seis lojas brasileiras que só registra um preço quando **duas partes da página concordam**, e
-que nunca confunde um bloqueio com produto esgotado.
+Um monitor de preços que lê 14 lojas brasileiras e só registra um preço quando **duas partes da página concordam**. Ele
+nunca confunde um bloqueio com produto esgotado.
 
 **[Veja os preços de hoje](https://pauloh7.github.io/price-witness/)**: uma página, em inglês, refeita todo dia com o
 histórico coletado.
@@ -33,6 +33,26 @@ Rodado em 23/12/2026: 135 produtos sorteados ou em pares, um pedido a cada 3 seg
 | Decathlon | 25 | 24 | JSON-LD, estado da página |
 
 A página recusada, de um kit, tinha dois códigos de barras diferentes.
+
+**Mais oito lojas, um leitor só.** Todas descrevem o produto em JSON-LD, então dividem o
+[`jsonld.py`](price_witness/stores/jsonld.py), e o [`shops.py`](price_witness/stores/shops.py) diz onde cada página
+mostra o preço e o estoque. Rodado em 23/12/2026, com 20 produtos por loja sorteados dos sitemaps:
+
+| Loja | Páginas | Lidas | O que confirma o JSON-LD |
+|---|---|---|---|
+| Hering | 20 | 20 | preço exibido, botões de tamanho, botão de compra |
+| Lupo | 20 | 20 | preço exibido, botões de tamanho, botão de compra |
+| Natura | 20 | 20 | preço exibido, botão de compra |
+| Brastemp | 20 | 19 | preço exibido, estado do estoque, botão de compra |
+| Telhanorte | 20 | 19 | segundo produto em JSON-LD, estado da página, preços no PIX e no cartão exibidos |
+| Ultrafarma | 20 | 19 | preço no cartão exibido, e o do PIX contra o desconto dele |
+| Boticário | 20 | 18 | preço exibido, e o que está dentro do botão de compra |
+| Consul | 20 | 18 | preço exibido, estado do estoque, botão de compra |
+
+Das sete que não foram lidas, três eram vendidas por outro vendedor dentro dos sites da Brastemp e da Consul. Duas
+eram do Boticário: uma página com 13 botões de compra em vez de um, e uma recusa com status 403 (`blocked`).
+Uma, da Ultrafarma, estava "em estoque" na tela e `OutOfStock` nos dados. A última, da Telhanorte, listava três
+quantidades. Essas oito lojas ainda não estão na página pública: ela mostra as seis primeiras.
 
 **O mesmo produto em duas lojas era quase sempre do mesmo vendedor.** Panvel e Época tinham 14 produtos em comum à
 venda, casados pelo código de barras. Em 12 deles, quem vendia no site da Panvel era a própria Época. Nos 12, o preço na
@@ -93,10 +113,10 @@ responde a este cliente com um desafio.
 ## Os leitores percebem mesmo?
 
 Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
-22 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
+45 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
 
-- 19.560 páginas estragadas
-- 3.514 recusadas, e as outras lidas exatamente como antes
+- 36.211 páginas estragadas
+- 5.997 recusadas, e as outras lidas exatamente como antes
 - 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
   some do resultado. Nenhum preço é afetado
 
@@ -137,8 +157,8 @@ price-witness page site                          # grava a página pública em s
 O `pairs` usa as palavras do endereço só para escolher o que ler. Quem decide se as duas páginas são do mesmo produto é
 o código de barras, com o dígito verificador conferido; códigos que a loja criou para uso interno são ignorados.
 
-Para incluir uma loja, escreva um `read(html) -> list[Offer]` com as funções de `stores/base.py`, coloque-o em `STORES`
-e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas passa a cobri-la sem código novo.
+Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Para as outras, escreva um
+`read(html) -> list[Offer]` com as funções de `stores/base.py`. Depois coloque-a em `STORES` e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas passa a cobri-la sem código novo.
 
 ## Limites
 
@@ -149,7 +169,14 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
 - Os preços são os de um visitante sem login e sem CEP informado. A Panvel usa um CEP padrão, de Porto Alegre. O frete
   não está incluído.
 - Fora da Panvel e da Drogaria São Paulo, o nome do vendedor vem de um lugar só da página.
-- KaBuM! e Dafiti não publicam código de barras, então não são comparadas com outras lojas.
+- Lupo, Natura, Brastemp e Consul não dizem o vendedor no JSON-LD, então é gravada a própria loja. Na Brastemp e na
+  Consul isso exige que o botão de compra traga o vendedor 1.
+- Nenhuma página de produto esgotado do Boticário apareceu entre as salvas, então o leitor dele recusa esse estado.
+- A Ultrafarma tem produtos com um preço para uma unidade e outro para várias. Eles são recusados, porque o preço no PIX
+  exibido é o de várias.
+- O estoque da Telhanorte é o mostrado a um visitante que não informou o CEP. Se ele muda com a região, não foi
+  conferido.
+- KaBuM!, Dafiti, Natura e Ultrafarma não publicam código de barras, então não são comparadas com outras lojas.
 - Quando a KaBuM! oferece um pagamento único no cartão, a página mostra um terceiro preço; o preço no cartão fica vazio.
 - A Dafiti serve dois layouts de página, e só um é lido; o outro sai como `layout_changed`. Numa rodada anterior, 11 dos
   18 endereços sorteados do sitemap dela responderam 404.
@@ -162,7 +189,7 @@ e salve uma página com o `scripts/slim.py`. O teste de páginas estragadas pass
 - Oito lojas têm leitor, mas não podem ser acompanhadas: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy e
   StockX, marcadas com `collected=False` em [`stores/__init__.py`](price_witness/stores/__init__.py) e fora das opções
   do `track` e do `pairs` em [`cli.py`](price_witness/cli.py). As 15 páginas de teste delas estão em
-  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 22
+  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 45
   páginas reais acima são as de [`tests/data/pages`](tests/data/pages).
 - O [`browser.py`](price_witness/browser.py) é um experimento: nenhum outro módulo o importa (busca no repositório em
   23/12/2026).

@@ -88,6 +88,13 @@ def test_sitemap_without_products_is_an_error() -> None:
             product_urls(client({**pages, PANVEL.sitemap: broken}), PANVEL, 1, random.Random(1))
 
 
+def test_a_sitemap_that_is_not_an_index_lists_the_products_itself() -> None:
+    natura = STORES["natura"]
+    product, shelf = "https://www.natura.com.br/p/gloss/NATBRA-215523", "https://www.natura.com.br/c/cabelos"
+    listed = f"<urlset><url><loc>{shelf}</loc></url><url><loc>{product}</loc></url></urlset>"
+    assert product_urls(client({natura.sitemap: listed}), natura, 1, random.Random(1)) == [product]
+
+
 def test_a_block_does_not_change_what_was_known() -> None:
     history = History(":memory:")
     for store, name, url in (("panvel", "panvel-discount", URL), ("epoca", "epoca-marketplace", "e")):

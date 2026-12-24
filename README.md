@@ -53,6 +53,31 @@ Boticário: a page with 13 buy buttons instead of one, and a refusal with status
 One, at Ultrafarma, was "in stock" on display and `OutOfStock` in the data. The last, at Telhanorte, listed three
 quantities. Since 2026-12-24 the daily collection follows 30 products of each of these stores.
 
+**Nine more, not in the daily collection yet.** Motorola, Océane, Polishop, Arezzo and Renner are in
+[`states.py`](price_witness/stores/states.py): their second witness is the state that the page is drawn from. The other
+four are in `shops.py`. Run on 2026-12-24, 20 products per store drawn from the sitemaps:
+
+| Store | Pages | Read | What confirms the JSON-LD |
+|---|---|---|---|
+| Arezzo | 20 | 20 | page state, size by size |
+| Océane | 20 | 20 | page state, and the amount to pay by Pix |
+| Polishop | 20 | 20 | page state, and the cart it simulates |
+| Ri Happy | 20 | 20 | card and Pix prices on display, buy button |
+| Zona Sul | 20 | 20 | price on display, buy button |
+| Tok&Stok | 20 | 19 | page state, card and Pix prices on display |
+| Renner | 20 | 18 | page state, buy button |
+| Motorola | 20 | 17 | page state, and the amount to pay by Pix |
+| Americanas | 20 | 2 | price on display, sold-out notice, Pix discount in the page state |
+
+Of the 20 Americanas addresses, 18 answered 404: its sitemap lists products that are gone. Three Motorola pages had no
+JSON-LD. Tok&Stok had a product "available" with none left. At Renner, one product was discontinued and the other was a
+store tester for R$ 0.02 with no buy button.
+
+**Five stores answered and were left out.** Mizuno, Olympikus and Osklen advertise a discount for paying by Pix, and the
+page does not say how much the product costs with it: the full price would be recorded as the Pix price. Riachuelo names
+the seller only after JavaScript runs, and none of its 37 pages was sold out. Pague Menos has the price in the JSON-LD and
+in copies of it, with nothing to confirm it.
+
 **The same product in two stores was usually the same seller.** Panvel and Época had 14 products in common on sale,
 matched by barcode. In 12 of them the seller on Panvel's site was Época itself. In all 12, Panvel's price was equal to
 the cent to Época's card price, while Época's own site charged 5% less by Pix.
@@ -113,10 +138,10 @@ a challenge.
 ## Do the readers really notice?
 
 Fixed pages in a test only prove that the reader works on the day they were saved. So `tests/test_mutations.py`
-takes 47 real pages and damages them one element, one amount or one JSON value at a time:
+takes 69 real pages and damages them one element, one amount or one JSON value at a time:
 
-- 37,704 damaged pages
-- 6,148 refused, and the others read exactly as before
+- 47,302 damaged pages
+- 9,824 refused, and the others read exactly as before
 - 2 silent errors, both of them the same gap: Dafiti shows a sold-out size in a single place, and without it the
   size is missing from the result. No price is affected
 
@@ -157,7 +182,7 @@ price-witness page site                          # write the public page to site
 `pairs` uses the words in the address only to choose what to read. Whether two pages are the same product is decided
 by the barcode, with its check digit verified; codes that a store made up for internal use are ignored.
 
-To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other, write a `read(html) -> list[Offer]` that uses the helpers in
+To add a store that has JSON-LD, describe it in `stores/shops.py`. If its price only shows after JavaScript runs, use `stores/states.py`. For any other, write a `read(html) -> list[Offer]` that uses the helpers in
 `stores/base.py`. Then add it to `STORES` and save a page with `scripts/slim.py`. The mutation test then covers it with no extra code.
 
 ## Limits
@@ -168,14 +193,18 @@ To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other
   overall.
 - Prices are for a visitor who did not log in or inform a postal code. Panvel uses a default one, in Porto Alegre.
   Shipping is not included.
-- Outside Panvel and Drogaria São Paulo, the seller's name comes from one place on the page.
+- Outside Panvel, Drogaria São Paulo, Motorola and Océane, the seller's name comes from one place on the page.
 - Lupo, Natura, Brastemp and Consul do not name the seller in the JSON-LD, so the store itself is recorded. At Brastemp
   and Consul this requires the buy button to have seller 1.
+- Arezzo, Tok&Stok and Zona Sul name no seller anywhere on the page, so the store itself is recorded. Polishop does not
+  name it either, and is recorded when the page state has seller 1.
+- No sold-out page was found at Renner or Zona Sul, so a page without the buy button is refused. At Renner, only the size
+  that the page opens with is read.
 - Ultrafarma has products with one price for a single unit and another for several. They are refused, because the Pix
   price on display is the one for several.
 - Telhanorte's stock is the one shown to a visitor who did not inform a postal code. Whether it changes with the
   region was not checked.
-- KaBuM!, Dafiti, Natura and Ultrafarma do not publish a barcode, so they are not compared with other stores.
+- KaBuM!, Dafiti, Natura, Ultrafarma, Arezzo, Renner and Tok&Stok do not publish a barcode, so they are not compared with other stores.
 - When KaBuM! offers a single card payment, the page shows a third price; the card price is then left empty.
 - Dafiti serves two page layouts, and only one is read; the other is reported as `layout_changed`. In an earlier run,
   11 of the 18 addresses drawn from its sitemap answered 404.
@@ -188,7 +217,7 @@ To add a store that has JSON-LD, describe it in `stores/shops.py`. For any other
 - Eight stores have a reader but cannot be followed: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy and
   StockX, marked `collected=False` in [`stores/__init__.py`](price_witness/stores/__init__.py) and left out of the
   choices of `track` and `pairs` in [`cli.py`](price_witness/cli.py). Their 15 test pages are in
-  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 47 real
+  [`tests/data/built`](tests/data/built), typed by hand as noted in [`conftest.py`](tests/conftest.py). The 69 real
   pages above are the ones in [`tests/data/pages`](tests/data/pages).
 - [`browser.py`](price_witness/browser.py) is an experiment: no other module imports it (search of the repository on
   2026-12-23).

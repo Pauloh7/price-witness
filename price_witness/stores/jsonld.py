@@ -26,6 +26,10 @@ class Item:
     shown_in_stock: bool
     gtin: Any = None
     variant: str | None = None
+    # For a page that shows each item's price, or seller, in the same place as its stock.
+    price: Decimal | None = None
+    card_price: Decimal | None = None
+    seller: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,7 +37,8 @@ class Shop:
     store: str
     items: Callable[[Selector], list[Item]]
     # The JSON-LD price, checked against the page: what is paid at once, and by card when the page states it.
-    pay: Callable[[Selector, Decimal], tuple[Decimal, Decimal | None]]
+    # None when each item already brings its own.
+    pay: Callable[[Selector, Decimal], tuple[Decimal, Decimal | None]] | None = None
     # Who sells, for a store whose JSON-LD names nobody.
     seller: str | None = None
 
@@ -49,7 +54,11 @@ class Shop:
         agree(f"{item.sku} stock", in_stock, item.shown_in_stock)
         cash = card = None
         if in_stock:
-            cash, card = self.pay(page, reais(item.offer))
+            cash, card = reais(item.offer), item.card_price
+            if self.pay:
+                cash, card = self.pay(page, cash)
+            else:
+                agree(f"{item.sku} price", cash, item.price)
         return Offer(
             store=self.store,
             sku=item.sku,
@@ -57,7 +66,7 @@ class Shop:
             in_stock=in_stock,
             price=cash,
             card_price=card,
-            seller=self._seller(item.offer) if in_stock else None,
+            seller=(item.seller or self._seller(item.offer)) if in_stock else None,
             gtin=gtin(item.gtin),
             variant=item.variant,
         )

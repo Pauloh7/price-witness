@@ -46,7 +46,8 @@ def number(value: Any) -> Decimal:
         result = Decimal(str(value))
     except InvalidOperation:
         raise LayoutChanged(f"not a number: {value!r}") from None
-    if not result.is_finite() or result != result.quantize(Decimal("0.01")):
+    # Some stores print 189.90 as 189.89999999999998: that is how a computer writes it, not another price.
+    if not result.is_finite() or abs(result - result.quantize(Decimal("0.01"))) > Decimal("0.00000001"):
         raise LayoutChanged(f"not an amount in cents: {value!r}")
     return result.quantize(Decimal("0.01"))
 
@@ -77,6 +78,18 @@ def json_ld(page: Selector, kind: str) -> dict[str, Any]:
     """The only JSON-LD object of this type at the top level of the page."""
     result: dict[str, Any] = only(json_lds(page, kind), f"JSON-LD {kind}")
     return result
+
+
+def page_props(page: Selector) -> dict[str, Any]:
+    """The state that a Next.js page is drawn from."""
+    try:
+        state = json.loads(only(page.css("script#__NEXT_DATA__::text").getall(), "__NEXT_DATA__"))
+        props = state["props"]["pageProps"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        raise LayoutChanged("__NEXT_DATA__ has no page") from None
+    if not isinstance(props, dict):
+        raise LayoutChanged("__NEXT_DATA__ has no page")
+    return props
 
 
 def reais(offer: Any) -> Decimal:

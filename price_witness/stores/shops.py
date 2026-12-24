@@ -11,7 +11,19 @@ from typing import Any
 from parsel import Selector
 
 from price_witness.models import LayoutChanged
-from price_witness.stores.base import agree, available, brl, field, json_ld, json_lds, number, only, reais, text_of
+from price_witness.stores.base import (
+    agree,
+    available,
+    brl,
+    field,
+    json_ld,
+    json_lds,
+    number,
+    only,
+    page_props,
+    reais,
+    text_of,
+)
 from price_witness.stores.jsonld import Item, Shop, shown, stock, texts
 
 
@@ -284,6 +296,135 @@ def _ultrafarma_pay(page: Selector, price: Decimal) -> tuple[Decimal, Decimal | 
     return pix, price
 
 
+# Americanas: a marketplace. The data does not name the seller, and the page does, in a link when it is a partner.
+
+
+def _americanas(page: Selector) -> list[Item]:
+    product = json_ld(page, "Product")
+    notice = texts(page, "//*[contains(@class, 'ProductUnavailable_unavailableText__')]")
+    prices = page.xpath(AMERICANAS_PRICE)
+    if notice:
+        agree("sold-out notice", {"poxa, produto sem estoque :("}, notice)
+        agree("prices of a sold-out product", 0, len(prices))
+    sold_by = page.xpath("//*[contains(@class, 'SoldBy_soldBy__')]")
+    seller = None
+    if not notice:
+        names = {text_of(x) for x in sold_by.xpath("./span | ./a[not(normalize-space(.)='saiba mais')]")}
+        seller = only(sorted(names), "seller")
+        if not re.match(
+            rf"Este produto é vendido (e entregue )?por {re.escape(seller)}", text_of(only(sold_by, "seller"))
+        ):
+            raise LayoutChanged("the seller is written in another way")
+        # The amount is the Pix price when it is labelled so, and then the seller has a discount for that payment.
+        label = texts(page, "//*[contains(@class, 'ProductPrice_paymentFormat__')]")
+        if label not in (set(), {"no Pix"}):
+            raise LayoutChanged(f"unknown price label: {label}")
+        agree("Pix discount", _americanas_pix(page), bool(label))
+    offer = field(product, "offers", dict)
+    sku, name = field(product, "sku", str), field(product, "name", str)
+    return [Item(sku, name, offer, not notice, product.get("gtin"), seller=seller)]
+
+
+def _americanas_pix(page: Selector) -> bool:
+    sellers = field(field(field(page_props(page), "data", dict), "product", dict), "sellers", list)
+    deals = [field(seller, "commertialOffer", dict) for seller in sellers]
+    deal = only([x for x in deals if field(x, "AvailableQuantity", int) > 0], "seller with stock")
+    rules = [
+        rule
+        for teaser in field(deal, "teasers", list)
+        for rule in field(field(teaser, "conditions", dict), "parameters", list)
+    ]
+    return any(
+        field(rule, "name", str) == "PaymentMethodId" and field(rule, "value", str) == AMERICANAS_PIX for rule in rules
+    )
+
+
+AMERICANAS_PIX = "125"
+AMERICANAS_PRICE = "//*[contains(@class, 'ProductPrice_productPrice__')]"
+
+
+# Tok&Stok: the data has the Pix price, and the page shows both. A sold-out page has the notice and no price.
+
+TOKSTOK_PRICES = "//*[@data-testid='prices']"
+
+
+def _tokstok(page: Selector) -> list[Item]:
+    product = json_ld(page, "Product")
+    sku = field(product, "sku", str)
+    state = field(page_props(page), "product", dict)
+    agree("code", sku, field(state, "id", str))
+    word = field(state, "stockAvailability", str)
+    if word not in ("available", "sold-out"):
+        raise LayoutChanged(f"unknown stock state: {word!r}")
+    agree("quantity left", word == "available", field(state, "availableQuantity", int) > 0)
+    agree("prices on display", word == "available", bool(page.xpath(TOKSTOK_PRICES)))
+    return [Item(sku, field(product, "name", str), field(product, "offers", dict), word == "available")]
+
+
+def _tokstok_pay(page: Selector, price: Decimal) -> tuple[Decimal, Decimal | None]:
+    card = only(sorted(texts(page, f"{TOKSTOK_PRICES}/p[starts-with(@aria-label, 'preço atual')]")), "card price")
+    lines = texts(page, f"{TOKSTOK_PRICES}//p[contains(., 'no Pix')]")
+    agree("Pix price", {price}, {brl(line.removesuffix(" à vista no Pix")) for line in lines})
+    simulated = field(field(page_props(page), "product", dict), "simulationPrice", dict)
+    agree("card price", number(simulated.get("price")), brl(card))
+    return price, brl(card)
+
+
+# Ri Happy: the data has the card price and always names Ri Happy. The Pix price and the real seller are on display.
+
+RIHAPPY_BUTTON = "//*[@data-testid='buy-button']"
+RIHAPPY_PIX = re.compile(r"(R\$ [\d.]+,\d{2}) no PIX · (\d{1,2})% de DESCONTO")
+
+
+def _rihappy(page: Selector) -> list[Item]:
+    product = json_ld(page, "Product")
+    sku = field(product, "sku", str)
+    notice = page.xpath("//p[starts-with(normalize-space(.), 'Poxa! O produto não está mais disponível')]")
+    seller = None
+    if notice:
+        agree("buy buttons of a sold-out product", 0, len(page.xpath(RIHAPPY_BUTTON)))
+    else:
+        agree("code on the buy button", {sku}, set(page.xpath(f"{RIHAPPY_BUTTON}/@data-sku").getall()))
+        line = "//p[starts-with(normalize-space(.), 'Vendido e entregue por ')]"
+        seller = only(sorted(texts(page, f"{line}/strong")), "seller")
+        agree("line with the seller", {f"Vendido e entregue por {seller}"}, texts(page, line))
+        own = page.xpath(f"{RIHAPPY_BUTTON}/@data-seller").getall()
+        agree("sold by the store itself", set(own) == {"1"}, seller == "Ri Happy")
+    offer = field(product, "offers", dict)
+    return [Item(sku, field(product, "name", str), offer, not notice, product.get("gtin13"), seller=seller)]
+
+
+def _rihappy_pay(page: Selector, price: Decimal) -> tuple[Decimal, Decimal | None]:
+    agree("price on display", {price}, {brl(text) for text in texts(page, f"//span[{_class('text-2xl')}]")})
+    lines = texts(page, "//p[contains(., 'PIX')]")
+    if not lines:
+        # Partners give no Pix discount. On what the store itself sells, the line was always there.
+        agree("sold by a partner", False, "1" in page.xpath(f"{RIHAPPY_BUTTON}/@data-seller").getall())
+        return price, None
+    match = RIHAPPY_PIX.fullmatch(only(sorted(lines), "Pix price"))
+    if not match:
+        raise LayoutChanged("the Pix price is written in another way")
+    return brl(match[1]), price
+
+
+# Zona Sul: no sold-out page was seen, so a page without the buy button is refused.
+
+
+def _zonasul(page: Selector) -> list[Item]:
+    product = json_ld(page, "Product")
+    name = " ".join(field(product, "name", str).split())
+    code = only(sorted(texts(page, "//main//p[starts-with(normalize-space(.), 'Código do Produto: ')]")), "code")
+    sku = code.removeprefix("Código do Produto: ")
+    # The data repeats the barcode as the sku. Without a barcode, it has the code on display.
+    agree("code in the data", product.get("gtin", sku), field(product, "sku", str))
+    label = only(page.xpath("//main//button[contains(@aria-label, 'ao carrinho')]/@aria-label").getall(), "buy button")
+    agree("buy button", f"Adicionar {name} ao carrinho", " ".join(label.split()))
+    return [Item(sku, name, field(product, "offers", dict), True, product.get("gtin"))]
+
+
+ZONASUL_PRICE = f"//main//span[{_class('text-primary')} and {_class('text-2xl')}]"
+
+
 HERING = Shop("hering", _hering, shown(HERING_PRICE))
 LUPO = Shop("lupo", _lupo, _lupo_pay, "Lupo")
 BRASTEMP = Shop("brastemp", _whirlpool, WHIRLPOOL_PRICE, "Brastemp")
@@ -292,3 +433,7 @@ TELHANORTE = Shop("telhanorte", _telhanorte, _telhanorte_pay)
 BOTICARIO = Shop("boticario", _boticario, _boticario_pay, "O Boticário")
 NATURA = Shop("natura", _natura, shown(NATURA_PRICE), "Natura")
 ULTRAFARMA = Shop("ultrafarma", _ultrafarma, _ultrafarma_pay)
+AMERICANAS = Shop("americanas", _americanas, shown(AMERICANAS_PRICE))
+TOKSTOK = Shop("tokstok", _tokstok, _tokstok_pay, "Tok&Stok")
+RIHAPPY = Shop("rihappy", _rihappy, _rihappy_pay)
+ZONASUL = Shop("zonasul", _zonasul, shown(ZONASUL_PRICE), "Zona Sul")

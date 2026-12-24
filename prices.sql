@@ -413,7 +413,7 @@ INSERT INTO product VALUES('hering','https://www.hering.com.br/bermuda-masculina
 INSERT INTO product VALUES('hering','https://www.hering.com.br/shorts-infantil-menina-com-linho-la9q1asi/p','2026-12-24T02:56:06.393485+00:00');
 INSERT INTO product VALUES('hering','https://www.hering.com.br/bone-feminino-aba-curva-kfr24xsi/p','2026-12-24T02:56:06.393485+00:00');
 INSERT INTO product VALUES('hering','https://www.hering.com.br/jaqueta-puffer-infantil-unissex-com-capuz-la551bsi/p','2026-12-24T02:56:06.393485+00:00');
-INSERT INTO product VALUES('hering','https://www.hering.com.br/camisola-em-malha-com-estampa-7d2xk44en/p','2026-12-24T02:56:06.393485+00:00');
+INSERT INTO product VALUES('hering','https://www.hering.com.br/pijama-curto-masculino-com-samba-cancao-estampado-76wx13den/p','2026-12-24T22:05:59.469265+00:00');
 INSERT INTO product VALUES('hering','https://www.hering.com.br/calca-legging-esportiva-sem-costura-sc1hwmfsi/p','2026-12-24T02:56:06.393485+00:00');
 INSERT INTO product VALUES('hering','https://www.hering.com.br/blusa-feminina-manga-curta-creponada-hfldxmfen/p','2026-12-24T02:56:06.393485+00:00');
 INSERT INTO product VALUES('hering','https://www.hering.com.br/camiseta-feminina-stripe-com-bordado-4h3n1den/p','2026-12-24T02:56:06.393485+00:00');
@@ -557,7 +557,7 @@ INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/com
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/men-nba-desodorante-colonia-10ml/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/b75655-mascara-de-cilios-preta-too-long-intense-11g/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/sabonete-em-barra-cuidebem-cereja-livre-2x80g/','2026-12-24T02:56:06.414248+00:00');
-INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/limpador-de-pinceis-de-maquiagem-quem-disse-berenice-40g/','2026-12-24T02:56:06.414248+00:00');
+INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/creme-aveludado-hidratante-desodorante-corporal-her-code-climax-200g/','2026-12-24T22:05:59.469265+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/mascara-capilar-match-nutricao-profunda-70g-v3/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/base-liquida-to-no-glow-292o-quem-disse-berenice-30ml/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/batom-liquido-rose-rosetaliinstamatte-quem-disse-berenice-4ml/','2026-12-24T02:56:06.414248+00:00');
@@ -573,11 +573,11 @@ INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/com
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/linda-desodorante-colonia-100ml-v4/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/desodorante-body-spray-floratta-rose-100ml-v2/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/combo-cuide-se-bem-cereja-livre-locao-corporal-400ml-sabonete-em-barra-2x80g/','2026-12-24T02:56:06.414248+00:00');
-INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/base-liquida-soft-matte-pop-quem-disse-berenice-cor-290n-20ml/','2026-12-24T02:56:06.414248+00:00');
+INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/floratta-my-blue-desodorante-colonia-75ml/','2026-12-24T22:05:59.469265+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/combo-casa-214-gardenia-imperial-sabonete-liquido-400ml-aromatizador-de-ambiente-250ml/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/combo-nativa-spa-orquidea-lumiere-creme-perfumado-desodorante-400ml-refil-350ml/','2026-12-24T02:56:06.414248+00:00');
 INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/combo-2-moods-quem-disse-berenice-paleta-de-sombras-9g-gloss-labial-vermelho-bere-12ml/','2026-12-24T02:56:06.414248+00:00');
-INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/combo-pop-quem-disse-berenice-batom-cremoso-rosa-malva-36g-mascara-de-cilios-10g/','2026-12-24T02:56:06.414248+00:00');
+INSERT INTO product VALUES('boticario','https://www.boticario.com.br/produto/condicionador-suave-boti-baby-200ml/','2026-12-24T22:05:59.469265+00:00');
 INSERT INTO product VALUES('natura','https://www.natura.com.br/p/mascara-concentrada-crono-capilar-tododia-repara-250-ml/NATBRA-154875','2026-12-24T02:56:06.417256+00:00');
 INSERT INTO product VALUES('natura','https://www.natura.com.br/p/kit-agua-de-colonia-mamae-e-bebe-(2-unidades)/NATBRA-213214','2026-12-24T02:56:06.417256+00:00');
 INSERT INTO product VALUES('natura','https://www.natura.com.br/p/desodorante-perfume-natura-homem-evolut.io-100-ml/NATBRA-176285','2026-12-24T02:56:06.417256+00:00');

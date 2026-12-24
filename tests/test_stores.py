@@ -22,6 +22,14 @@ EXPECTED = {
     "drogariasp-partner": (1, 1, "253.00", None, "KASSIO PERFUMARIA", "06085010094977"),
     "drogariasp-upc": (1, 1, "107.00", None, "KASSIO PERFUMARIA", "00309970126490"),
     "decathlon-upc": (1, 1, "135.99", "135.99", None, "00194979033661"),
+    "terabyte-pix-and-card": (1, 1, "449.99", "529.40", "Terabyte", "00789129145211"),
+    "pichau-pix-and-card": (1, 1, "2299.99", "2705.87", "Pichau", "04719331357368"),
+    "magalu-in-stock": (1, 1, "979.00", None, "Magalu", None),
+    "nike-in-stock": (1, 1, "455.99", None, "Nike", None),
+    "zara-sizes": (1, 1, "179.00", None, "Zara", None),
+    "adidas-in-stock": (1, 1, "79.99", None, "adidas", None),
+    "etsy-in-stock": (1, 1, "237.03", None, "Walletree", None),
+    "stockx-in-stock": (2, 2, "49", None, "StockX", "00194502876086"),
 }
 
 

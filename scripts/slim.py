@@ -30,6 +30,14 @@ KEEP = {
     "dafiti": "//h1 | //*[contains(@class,'catalog-detail-price-')] | //meta[@itemprop]"
     " | //*[@itemtype='http://schema.org/Offer'] | //li[@data-stock]"
     " | //a[contains(@class,'product-seller-name-link')] | //*[@class='stock-available-message']",
+    "terabyte": "//h1 | //*[@id='valVista' or @id='valParc'] | //*[contains(@class,'indisponivel')]",
+    "pichau": "//h1 | //*[contains(@class,'price_vista') or contains(@class,'price_total')]",
+    "magalu": "//h1 | //*[@data-testid='price-value' or @data-testid='seller-label']",
+    "nike": "//h1 | //*[@data-testid='main-price' or @data-testid='old-price']",
+    "zara": "//h1 | //*[contains(@class,'price-current__amount')]",
+    "adidas": "//h1 | //*[@data-testid='product-title'] | //*[contains(@class,'product-description_product-price')]",
+    "etsy": "//h1 | //*[@data-buy-box-region='price']",
+    "stockx": "//h1",
 }
 DROP = re.compile(r"(?i)descri|image|review|token|video|breadcrumb|specification|benefits|photo|rating|menu|html")
 STATE = "window.pageData="
@@ -66,7 +74,7 @@ def items(node: object) -> list[object]:
 
 def script(store: str, element: html.HtmlElement) -> str | None:
     text = element.text or ""
-    if element.get("type") == "application/ld+json" and '"Product' in text:
+    if element.get("type") == "application/ld+json" and ('"Product' in text or '"ProductGroup' in text):
         return json.dumps(cut(json.loads(text, strict=False)), ensure_ascii=False)
     if element.get("id") == "ng-state":
         return json.dumps({"productState": cut(json.loads(text)["productState"])}, ensure_ascii=False)

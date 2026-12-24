@@ -1,4 +1,5 @@
 import random
+import sqlite3
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -115,6 +116,75 @@ def test_a_failure_cannot_be_stored_as_an_offer() -> None:
     for verdict, found in ((Verdict.OK, []), (Verdict.BLOCKED, offers)):
         with pytest.raises(ValueError):
             history.save("panvel", URL, NOW, verdict, found)
+
+
+def rows(history: History, query: str) -> list[tuple[object, ...]]:
+    return [tuple(row) for row in history.db.execute(query)]
+
+
+def test_offers_are_written_only_when_they_change() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    cheaper = changed(offers, price=Decimal("99.90"))
+    days: list[list[Offer]] = [offers, offers, [], offers, cheaper, offers]
+    for i, found in enumerate(days):
+        verdict = Verdict.OK if found else Verdict.BLOCKED
+        history.save("panvel", URL, NOW + timedelta(days=i), verdict, found)
+    # The refusal on the third day does not make the fourth one be written again.
+    assert rows(history, "SELECT DISTINCT reading_id FROM offer") == [(1,), (5,), (6,)]
+    assert rows(history, "SELECT reading_id, cents FROM offers ORDER BY 1") == [
+        (1, 11359), (2, 11359), (4, 11359), (5, 9990), (6, 11359)
+    ]  # fmt: skip
+    # The same offers on another page are of another product.
+    history.save("panvel", f"{URL}1", NOW, Verdict.OK, offers)
+    assert rows(history, "SELECT MAX(reading_id) FROM offer") == [(7,)]
+
+
+@pytest.mark.parametrize("field", ["name", "variant", "gtin", "seller", "price", "card_price", "in_stock"])
+def test_a_change_in_any_field_is_written(field: str) -> None:
+    history = History(":memory:")
+    offer = Offer("panvel", "1", "Soap", True, Decimal(10), "Panvel", "7896083400607", "90g", Decimal(12))
+    other = {"name": "Gel", "price": Decimal(9), "card_price": Decimal(13), "in_stock": False}.get(field, "other")
+    gone = {"price": None, "card_price": None} if field == "in_stock" else {}
+    for i, found in enumerate(([offer], changed([offer], **{field: other, **gone}))):
+        history.save("panvel", URL, NOW + timedelta(days=i), Verdict.OK, found)
+    assert rows(history, "SELECT COUNT(*) FROM offer") == [(2,)]
+
+
+def test_a_history_in_the_old_format_is_converted_without_loss(tmp_path: Path) -> None:
+    path = tmp_path / "prices.db"
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE product (store TEXT NOT NULL, url TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (store, url));
+        CREATE TABLE reading (id INTEGER PRIMARY KEY, store TEXT NOT NULL, url TEXT NOT NULL, read_at TEXT NOT NULL,
+            verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, reason TEXT) STRICT;
+        CREATE TABLE offer (reading_id INTEGER NOT NULL REFERENCES reading (id), sku TEXT NOT NULL, name TEXT NOT NULL,
+            variant TEXT, gtin TEXT, seller TEXT, in_stock INTEGER NOT NULL, cents INTEGER, card_cents INTEGER,
+            PRIMARY KEY (reading_id, sku)) STRICT;
+        CREATE INDEX idx_offer_gtin ON offer (gtin);
+        INSERT INTO product VALUES ('panvel', 'a', '2026-12-23');
+        INSERT INTO reading VALUES (1, 'panvel', 'a', '2026-12-23T10:00:00+00:00', 'ok', 200, NULL, 'akamai', NULL),
+            (2, 'epoca', 'a', '2026-12-23T10:00:00+00:00', 'blocked', 403, 'akamai', '', 'status 403'),
+            (4, 'panvel', 'a', '2026-12-24T10:00:00+00:00', 'ok', 200, NULL, '', NULL),
+            (5, 'panvel', 'a', '2026-12-25T10:00:00+00:00', 'ok', 200, NULL, '', NULL);
+        INSERT INTO offer VALUES (1, 'x', 'Soap', NULL, '789', 'P', 1, 990, 1100),
+            (1, 'y', 'Gel', 'G', NULL, NULL, 0, NULL, NULL), (4, 'y', 'Gel', 'G', NULL, NULL, 0, NULL, NULL),
+            (4, 'x', 'Soap', NULL, '789', 'P', 1, 990, 1100),
+            (5, 'x', 'Soap', NULL, '789', 'P', 1, 890, 1100);
+    """)  # fmt: skip
+    readings = old.execute("SELECT * FROM reading ORDER BY id").fetchall()
+    offers = old.execute("SELECT * FROM offer ORDER BY reading_id, sku").fetchall()
+    old.close()
+    for _ in range(2):  # The second time there is nothing to convert.
+        history = History(path)
+        assert rows(history, "SELECT * FROM readings ORDER BY id") == readings
+        assert rows(history, "SELECT * FROM offers ORDER BY reading_id, sku") == offers
+        assert rows(history, "SELECT DISTINCT reading_id FROM offer") == [(1,), (5,)]
+        assert rows(history, "SELECT name FROM sqlite_master WHERE name LIKE 'old%'") == []
+        history.close()
+    history = History(path)
+    history.save("panvel", "a", NOW, Verdict.CHALLENGE, [], 403)
+    assert rows(history, "SELECT MAX(id) FROM readings") == [(6,)] and history.tracked("panvel") == ["a"]
 
 
 def test_pairs_come_from_the_words_and_are_used_once() -> None:

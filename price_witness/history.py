@@ -1,11 +1,17 @@
-"""SQLite history. A failed reading is stored as a failure, never as a price or as sold out."""
+"""SQLite history. A failed reading is stored as a failure, never as a price or as sold out.
+
+Every reading is kept, but its offers are written only when they differ from the last good reading of the same page: on
+most days no price changes. The views `readings` and `offers` give each reading back in full.
+"""
 
 import sqlite3
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from price_witness.models import Offer, Verdict
 from price_witness.radar import Visit
@@ -15,9 +21,16 @@ CREATE TABLE IF NOT EXISTS product (
     store TEXT NOT NULL, url TEXT NOT NULL, added_at TEXT NOT NULL,
     PRIMARY KEY (store, url)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS page (
+    id INTEGER PRIMARY KEY, store TEXT NOT NULL, url TEXT NOT NULL,
+    UNIQUE (store, url)
+) STRICT;
+CREATE TABLE IF NOT EXISTS run (id INTEGER PRIMARY KEY, began_at TEXT NOT NULL UNIQUE) STRICT;
 CREATE TABLE IF NOT EXISTS reading (
-    id INTEGER PRIMARY KEY, store TEXT NOT NULL, url TEXT NOT NULL, read_at TEXT NOT NULL,
-    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, reason TEXT
+    id INTEGER PRIMARY KEY, page_id INTEGER NOT NULL REFERENCES page (id), run_id INTEGER NOT NULL REFERENCES run (id),
+    verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, reason TEXT,
+    offers_id INTEGER REFERENCES reading (id), -- the reading that wrote these offers: itself, or an earlier equal one
+    CHECK ((verdict = 'ok') = (offers_id IS NOT NULL))
 ) STRICT;
 CREATE TABLE IF NOT EXISTS offer (
     reading_id INTEGER NOT NULL REFERENCES reading (id), sku TEXT NOT NULL, name TEXT NOT NULL,
@@ -32,12 +45,21 @@ CREATE TABLE IF NOT EXISTS visit (
     verdict TEXT NOT NULL, http_status INTEGER, protection TEXT, present TEXT NOT NULL, evidence TEXT, kind TEXT
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_offer_gtin ON offer (gtin);
+CREATE INDEX IF NOT EXISTS idx_reading_page ON reading (page_id);
+CREATE VIEW IF NOT EXISTS readings AS
+    SELECT r.id, p.store, p.url, run.began_at AS read_at, r.verdict, r.http_status, r.protection, r.present, r.reason
+    FROM reading r JOIN page p ON p.id = r.page_id JOIN run ON run.id = r.run_id;
+CREATE VIEW IF NOT EXISTS offers AS
+    SELECT r.id AS reading_id, o.sku, o.name, o.variant, o.gtin, o.seller, o.in_stock, o.cents, o.card_cents
+    FROM reading r JOIN offer o ON o.reading_id = r.offers_id;
 """
+
+OFFER = "sku, name, variant, gtin, seller, in_stock, cents, card_cents"
 
 # The last good reading of each address, so a block today does not erase what was known.
 LATEST = """
-SELECT r.store, r.url, r.read_at, o.* FROM offer o JOIN reading r ON r.id = o.reading_id
-WHERE r.id IN (SELECT MAX(id) FROM reading WHERE verdict = 'ok' GROUP BY store, url)
+SELECT r.store, r.url, r.read_at, o.* FROM offers o JOIN readings r ON r.id = o.reading_id
+WHERE r.id IN (SELECT MAX(id) FROM readings WHERE verdict = 'ok' GROUP BY store, url)
 """
 
 # Days are counted in Brasília, where every store is. Two runs on one day count as one: the last.
@@ -46,8 +68,8 @@ SELECT DATE(r.read_at, '-3 hours') AS day, r.store,
     SUM(r.verdict = 'ok') AS ok, SUM(r.verdict = 'not_found') AS gone,
     (SELECT COUNT(*) FROM product p
      WHERE p.store = r.store AND DATE(p.added_at, '-3 hours') <= DATE(r.read_at, '-3 hours')) AS followed
-FROM reading r
-WHERE r.id IN (SELECT MAX(id) FROM reading GROUP BY store, url, DATE(read_at, '-3 hours'))
+FROM readings r
+WHERE r.id IN (SELECT MAX(id) FROM readings GROUP BY store, url, DATE(read_at, '-3 hours'))
 GROUP BY 1, 2 ORDER BY 1, 2
 """
 
@@ -56,7 +78,7 @@ CHANGES = """
 SELECT * FROM (
     SELECT r.store, r.url, DATE(r.read_at, '-3 hours') AS day, o.name, o.variant, o.in_stock, o.cents,
         LAG(o.in_stock) OVER offer_history AS was_in_stock, LAG(o.cents) OVER offer_history AS was_cents
-    FROM offer o JOIN reading r ON r.id = o.reading_id
+    FROM offers o JOIN readings r ON r.id = o.reading_id
     WINDOW offer_history AS (PARTITION BY r.store, r.url, o.sku ORDER BY r.id)
 ) WHERE was_in_stock IS NOT NULL AND (in_stock <> was_in_stock OR cents <> was_cents)
 ORDER BY day DESC, store, name
@@ -74,9 +96,25 @@ class History:
         self.path = path
         self.db = sqlite3.connect(path, timeout=30)
         self.db.row_factory = sqlite3.Row
+        if "url" in {r["name"] for r in self.db.execute("PRAGMA table_info(reading)")}:
+            self._convert()
         self.db.executescript(SCHEMA)
         if "kind" not in {r["name"] for r in self.db.execute("PRAGMA table_info(visit)")}:
             self.db.execute("ALTER TABLE visit ADD COLUMN kind TEXT")
+
+    def _convert(self) -> None:
+        """Rewrites a history from before 2026-12-25, when every reading repeated its address, time and offers."""
+        self.db.executescript(
+            "BEGIN IMMEDIATE; DROP INDEX IF EXISTS idx_offer_gtin;"
+            " ALTER TABLE offer RENAME TO old_offer; ALTER TABLE reading RENAME TO old_reading;" + SCHEMA
+        )
+        for row in self.db.execute("SELECT * FROM old_reading ORDER BY id").fetchall():
+            offers = self.db.execute(f"SELECT {OFFER} FROM old_offer WHERE reading_id = ? ORDER BY rowid", (row["id"],))
+            self._write(tuple(row), [tuple(o) for o in offers])
+        # Not `executescript`, which would commit before the first of the two.
+        self.db.execute("DROP TABLE old_offer")
+        self.db.execute("DROP TABLE old_reading")
+        self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -106,29 +144,38 @@ class History:
     ) -> None:
         if (verdict is Verdict.OK) != bool(offers):
             raise ValueError(f"{verdict} with {len(offers)} offers")
+        found = [
+            (o.sku, o.name, o.variant, o.gtin, o.seller, int(o.in_stock), _cents(o.price), _cents(o.card_price))
+            for o in offers
+        ]
         with self.db:
-            reading = self.db.execute(
-                "INSERT INTO reading (store, url, read_at, verdict, http_status, protection, present, reason)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (store, url, now.isoformat(), verdict, status, protection, ", ".join(present), reason),
-            ).lastrowid
-            self.db.executemany(
-                "INSERT INTO offer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [
-                    (
-                        reading,
-                        o.sku,
-                        o.name,
-                        o.variant,
-                        o.gtin,
-                        o.seller,
-                        o.in_stock,
-                        _cents(o.price),
-                        _cents(o.card_price),
-                    )
-                    for o in offers
-                ],
+            self._write(
+                (None, store, url, now.isoformat(), verdict, status, protection, ", ".join(present), reason), found
             )
+
+    def _write(self, reading: tuple[Any, ...], offers: list[tuple[Any, ...]]) -> None:
+        key, store, url, read_at, *result = reading
+        self.db.execute("INSERT OR IGNORE INTO page (store, url) VALUES (?, ?)", (store, url))
+        self.db.execute("INSERT OR IGNORE INTO run (began_at) VALUES (?)", (read_at,))
+        page = self.db.execute("SELECT id FROM page WHERE store = ? AND url = ?", (store, url)).fetchone()["id"]
+        run = self.db.execute("SELECT id FROM run WHERE began_at = ?", (read_at,)).fetchone()["id"]
+        if key is None:
+            key = self.db.execute("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM reading").fetchone()["id"]
+
+        source = None
+        if offers:
+            source = self.db.execute(
+                "SELECT offers_id FROM reading WHERE page_id = ? AND verdict = 'ok' ORDER BY id DESC LIMIT 1", (page,)
+            ).fetchone()
+            source = source and source["offers_id"]
+            last = self.db.execute(f"SELECT {OFFER} FROM offer WHERE reading_id = ?", (source,))
+            if Counter(tuple(o) for o in last) != Counter(offers):
+                source = key
+                self.db.executemany(
+                    f"INSERT INTO offer (reading_id, {OFFER}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [(key, *o) for o in offers],
+                )
+        self.db.execute("INSERT INTO reading VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (key, page, run, *result, source))
 
     def save_visit(self, visit: Visit, now: datetime) -> None:
         seen = visit.page.diagnosis
@@ -156,8 +203,8 @@ class History:
     def summary(self) -> list[sqlite3.Row]:
         """The latest reading of each followed address, counted by store, verdict and protection."""
         return self.db.execute(
-            "SELECT store, verdict, protection, COUNT(*) AS pages FROM reading"
-            " WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
+            "SELECT store, verdict, protection, COUNT(*) AS pages FROM readings"
+            " WHERE id IN (SELECT MAX(id) FROM readings GROUP BY store, url)"
             " AND (store, url) IN (SELECT store, url FROM product)"
             " GROUP BY store, verdict, protection ORDER BY store, pages DESC"
         ).fetchall()
@@ -166,7 +213,8 @@ class History:
         """The protections seen on the latest page of each followed address, by store."""
         found: dict[str, set[str]] = {}
         for row in self.db.execute(
-            "SELECT DISTINCT store, present FROM reading WHERE id IN (SELECT MAX(id) FROM reading GROUP BY store, url)"
+            "SELECT DISTINCT store, present FROM readings"
+            " WHERE id IN (SELECT MAX(id) FROM readings GROUP BY store, url)"
         ):
             found.setdefault(row["store"], set()).update(p for p in row["present"].split(", ") if p)
         return found

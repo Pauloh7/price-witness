@@ -156,10 +156,12 @@ cartão que vinha de um lugar só.
 
 O [`daily.yml`](.github/workflows/daily.yml) lê cada produto acompanhado e visita as 15 lojas do radar uma vez por dia
 num servidor do GitHub, guarda o histórico como texto SQL no branch
-[`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. A rodada termina em vermelho quando uma
-loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim. Ela também abre uma issue, uma
-por vez. Até três páginas por loja que não puderam ser lidas ficam anexadas à rodada por 14 dias (`failed-pages`), com o
-endereço e o motivo. Todo número e toda frase sobre os preços na página são calculados do histórico, inclusive o título.
+[`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. Toda leitura é guardada, mas as ofertas
+dela só são gravadas quando algo nelas mudou; as visões `readings` e `offers` devolvem cada leitura inteira. A rodada
+termina em vermelho quando uma loja lê menos de 80% dos produtos, e o que foi lido é guardado e publicado mesmo assim.
+Ela também abre uma issue, uma por vez. Até três páginas por loja que não puderam ser lidas ficam anexadas à rodada por
+14 dias (`failed-pages`), com o endereço e o motivo. Todo número e toda frase sobre os preços na página são calculados
+do histórico, inclusive o título.
 
 ## Uso
 

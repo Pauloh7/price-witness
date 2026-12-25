@@ -84,6 +84,16 @@ SELECT * FROM (
 ORDER BY day DESC, store, name
 """
 
+# The last good reading of each address on each day.
+DAILY = """
+SELECT r.store, r.url, o.sku, o.name, DATE(r.read_at, '-3 hours') AS day, o.in_stock, o.cents
+FROM offers o JOIN readings r ON r.id = o.reading_id
+WHERE r.id IN (
+    SELECT MAX(id) FROM readings WHERE verdict = 'ok' AND DATE(read_at, '-3 hours') >= ?
+    GROUP BY store, url, DATE(read_at, '-3 hours')
+) ORDER BY day, r.store, r.url, o.sku
+"""
+
 VISITS = """
 SELECT DATE(seen_at, '-3 hours') AS day, STRFTIME('%H:%M', seen_at, '-3 hours') AS time,
     site, url, verdict, http_status, protection, present, kind FROM visit
@@ -228,6 +238,10 @@ class History:
 
     def changes(self) -> list[sqlite3.Row]:
         return self.db.execute(CHANGES).fetchall()
+
+    def daily(self, since: str) -> list[sqlite3.Row]:
+        """Each offer once a day, from the day `since` on. A day without a good reading has no row."""
+        return self.db.execute(DAILY, (since,)).fetchall()
 
     def same_product(self) -> list[tuple[str, list[sqlite3.Row]]]:
         """Products on sale in two or more stores, matched by barcode and never by name."""

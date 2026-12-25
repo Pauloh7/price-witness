@@ -3,7 +3,7 @@
 import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 
 from price_witness.history import History, one_seller, plain
@@ -84,6 +84,8 @@ SOURCE = "https://github.com/Pauloh7/price-witness"
 MAX_DAYS = 30
 MAX_PAIRS = 40
 MAX_CHANGES = 40
+CHART_DAYS = 90
+MAX_CHARTS = 6
 
 CSS = """
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1f1c);--ink:light-dark(#12231f,#e9f3ef);
@@ -121,6 +123,16 @@ padding:0}
 .map small{font-weight:400}
 .map .open li{border-color:var(--soft)}.map .mid li{border-color:var(--mid)}.map .bad li{border-color:var(--bad)}
 .map .none li{border-color:var(--line)}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:32px 40px;margin:20px 0 48px}
+.charts figure{margin:0;display:flex;flex-direction:column}
+.charts figcaption{font-weight:600;line-height:1.35;margin-bottom:auto;padding-bottom:12px}
+.charts small{font-weight:400}
+.charts b{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.charts svg{display:block;width:100%;height:96px;margin-top:8px;overflow:visible;border-bottom:1px solid var(--soft)}
+.charts path{fill:none;stroke:var(--bar);stroke-width:2;vector-effect:non-scaling-stroke}
+.charts .now{stroke-width:9;stroke-linecap:round}
+.charts rect{fill:transparent}.charts rect:hover{fill:var(--line);fill-opacity:.6}
+.charts .axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
 small{font-size:13px;color:var(--soft);display:block}
 @media(max-width:640px){.drop{display:none}table{font-size:14px}small{white-space:normal}td,th{padding-right:8px}
 td:first-child{overflow-wrap:anywhere}
@@ -206,6 +218,84 @@ def _comparison(pairs: list[Pair]) -> str:
     head = [("Product", ""), ("Cheapest", "n"), ("Dearest", "n"), ("Difference", "gap")]
     more = f"<p>The {MAX_PAIRS} widest differences of {len(pairs)} are listed.</p>" if len(pairs) > MAX_PAIRS else ""
     return more + _table(head, rows, "pairs")
+
+
+@dataclass(frozen=True)
+class Series:
+    """The price of one offer on each day. A day it was sold out has None; a day it was not read is absent."""
+
+    name: str
+    store: str
+    url: str
+    cents: dict[str, int | None]
+
+    @property
+    def prices(self) -> list[int]:
+        return [c for c in self.cents.values() if c]
+
+    @property
+    def spread(self) -> float:
+        return max(self.prices) / min(self.prices)
+
+
+def _series(history: History, since: str) -> list[Series]:
+    """One series for each followed address. When its sizes differ, the one whose price moved the most."""
+    offers: dict[tuple[str, str, str], list[sqlite3.Row]] = defaultdict(list)
+    for row in history.daily(since):
+        offers[row["store"], row["url"], row["sku"]].append(row)
+    pages: dict[tuple[str, str], Series] = {}
+    for (store, url, _), rows in offers.items():
+        found = Series(rows[-1]["name"], store, url, {r["day"]: r["cents"] for r in rows})
+        if found.prices and ((store, url) not in pages or found.spread > pages[store, url].spread):
+            pages[store, url] = found
+    return list(pages.values())
+
+
+def _chart(series: Series, days: list[str]) -> str:
+    """A line in steps, from R$ 0. It is cut on the days without a price: nothing is drawn that was not read."""
+    width, height, top = 300 / len(days), 96, max(series.prices) * 1.12
+    line, hover, before = "", "", None
+    for i, day in enumerate(days):
+        cents = series.cents.get(day)
+        text = _money(cents) if cents else "sold out" if day in series.cents else "no price read"
+        hover += (
+            f'<rect x="{i * width:.2f}" width="{width:.2f}" height="{height}"><title>{_day(day)}: {text}</title></rect>'
+        )
+        if cents:
+            y = f"{height * (1 - cents / top):.1f}"
+            line += f"V{y}" if before else f"M{i * width:.2f} {y}"
+            line += f"H{(i + 1) * width:.2f}"
+        before = cents
+    last_day, last = next((d, c) for d, c in reversed(series.cents.items()) if c)
+    x = (days.index(last_day) + 1) * width
+    low, high = _money(min(series.prices)), _money(max(series.prices))
+    now = _money(last) if last_day == days[-1] else f"{_money(last)} on {_day(last_day)}"
+    return (
+        f'<figure><figcaption><a href="{escape(series.url)}" rel="nofollow noopener">{escape(series.name)}</a>'
+        f"<small>{_name(series.store)}</small></figcaption><b>{now}</b><small>Lowest {low}, highest {high}</small>"
+        f'<svg viewBox="0 0 300 {height}" preserveAspectRatio="none" role="img" aria-label="Price from {_day(days[0])}'
+        f' to {_day(days[-1])}: lowest {low}, highest {high}, latest {_money(last)}">{hover}<path d="{line}"/>'
+        f'<path class="now" d="M{x:.2f} {height * (1 - last / top):.1f}h0"/></svg>'
+        f'<div class="axis"><span>{_day(days[0])}</span><span>{_day(days[-1])}</span></div></figure>'
+    )
+
+
+def _charts(history: History, first: str, today: str) -> str:
+    """The products whose price moved the most, day by day."""
+    end = date.fromisoformat(today)
+    since = max(first, (end - timedelta(CHART_DAYS - 1)).isoformat())
+    days = [(end - timedelta(i)).isoformat() for i in range((end - date.fromisoformat(since)).days, -1, -1)]
+    series = _series(history, since)
+    moved = sorted((s for s in series if s.spread > 1), key=lambda s: (-s.spread, s.store, s.url))
+    if not moved:
+        return ""
+    some = f" These are the {MAX_CHARTS} that moved the most." if len(moved) > MAX_CHARTS else ""
+    return (
+        f"<h2>The prices that moved the most</h2>\n<p>Of {len(series)} products on sale, {len(moved)} changed price"
+        f" between {_day(since)} and {_day(today)}, counting the last reading of each day.{some} Every chart starts at"
+        " R$ 0. The line is cut on a day without a price: sold out, or not read.</p>\n"
+        f'<div class="charts">{"".join(_chart(s, days) for s in moved[:MAX_CHARTS])}</div>\n'
+    )
 
 
 def _changes(history: History, first: str) -> str:
@@ -393,7 +483,7 @@ parts of the store's page agree on it.</p>
 </div></header>
 <main>
 {_coverage(days, history)}
-<h2>The same product in different stores</h2>
+{_charts(history, first, today)}<h2>The same product in different stores</h2>
 <p>Matched by barcode, never by name. The price is the one paid at once, by Pix when the store offers a discount for
 it. When three stores have the product, the cheapest and the dearest are shown. Shipping is not included. These
 products are a sample, not the stores' catalogues.</p>

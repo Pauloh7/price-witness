@@ -31,10 +31,5 @@ select = ["E", "F", "W", "B", "I", "UP", "C4", "SIM", "RUF"]
 strict = true
 packages = ["price_witness"]
 
-# Imported only by browser.py, when they are installed. CI does not install them.
-[[tool.mypy.overrides]]
-module = ["playwright.*", "playwright_stealth.*", "curl_cffi.*"]
-ignore_missing_imports = true
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]

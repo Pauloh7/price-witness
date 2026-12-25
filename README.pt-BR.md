@@ -144,8 +144,9 @@ responde a este cliente com um desafio.
 Página fixa em teste só prova que o leitor funciona no dia em que ela foi salva. Então o `tests/test_mutations.py` pega
 69 páginas reais e as estraga, um elemento, um valor ou um campo do JSON de cada vez:
 
-- 47.302 páginas estragadas
-- 9.824 recusadas, e as outras lidas exatamente como antes
+- 45.367 páginas estragadas, todas geradas pelo próprio teste a partir dessas 69: nenhuma é escrita à mão nem fica no
+  repositório
+- 8.993 recusadas, e as outras lidas exatamente como antes
 - 2 erros silenciosos, os dois da mesma lacuna: a Dafiti mostra o tamanho esgotado num lugar só e, sem ele, o tamanho
   some do resultado. Nenhum preço é afetado
 
@@ -225,13 +226,6 @@ Para incluir uma loja que tem JSON-LD, descreva-a em `stores/shops.py`. Se o pre
 - Dois produtos cujas páginas nunca puderam ser lidas, um da KaBuM! e um da Decathlon, foram trocados em 23/12/2026.
 - Dois remédios controlados da Panvel saem como `layout_changed`: os dados internos dizem `InStoreOnly`, mas a página
   mostra preço e botão de compra. A página não diz qual está certo, então nada é gravado.
-- Oito lojas têm leitor, mas não podem ser acompanhadas: Terabyte, Pichau, Magazine Luiza, Nike, Zara, Adidas, Etsy e
-  StockX, marcadas com `collected=False` em [`stores/__init__.py`](price_witness/stores/__init__.py) e fora das opções
-  do `track` e do `pairs` em [`cli.py`](price_witness/cli.py). As 15 páginas de teste delas estão em
-  [`tests/data/built`](tests/data/built), escritas à mão, como anotado no [`conftest.py`](tests/conftest.py). As 69
-  páginas reais acima são as de [`tests/data/pages`](tests/data/pages).
-- O [`browser.py`](price_witness/browser.py) é um experimento: nenhum outro módulo o importa (busca no repositório em
-  23/12/2026).
 - O `robots.txt` é respeitado, e loja cujo `robots.txt` não pode ser lido não é coletada.
 
 ## Licença

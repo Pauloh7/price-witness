@@ -30,14 +30,6 @@ KEEP = {
     "dafiti": "//h1 | //*[contains(@class,'catalog-detail-price-')] | //meta[@itemprop]"
     " | //*[@itemtype='http://schema.org/Offer'] | //li[@data-stock]"
     " | //a[contains(@class,'product-seller-name-link')] | //*[@class='stock-available-message']",
-    "terabyte": "//h1 | //*[@id='valVista' or @id='valParc'] | //*[contains(@class,'indisponivel')]",
-    "pichau": "//h1 | //*[contains(@class,'price_vista') or contains(@class,'price_total')]",
-    "magalu": "//h1 | //*[@data-testid='price-value' or @data-testid='seller-label']",
-    "nike": "//h1 | //*[@data-testid='main-price' or @data-testid='old-price']",
-    "zara": "//h1 | //*[contains(@class,'price-current__amount')]",
-    "adidas": "//h1 | //*[@data-testid='product-title'] | //*[contains(@class,'product-description_product-price')]",
-    "etsy": "//h1 | //*[@data-buy-box-region='price']",
-    "stockx": "//h1",
     "hering": "//h1 | //*[contains(@class,'productDetailsPrice')] | //*[@id='sku-selector-custom']"
     " | //*[@id='add-to-cart-button-pdp']",
     "lupo": "//h1 | //variant-picker | //sale-price | //buy-buttons",

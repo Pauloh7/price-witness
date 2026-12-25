@@ -33,14 +33,6 @@ NAMES = {
     "tokstok": "Tok&Stok",
     "rihappy": "Ri Happy",
     "zonasul": "Zona Sul",
-    "terabyte": "Terabyte",
-    "pichau": "Pichau",
-    "magalu": "Magazine Luiza",
-    "nike": "Nike",
-    "zara": "Zara",
-    "adidas": "adidas",
-    "etsy": "Etsy",
-    "stockx": "StockX",
 }
 SITES = {
     "adidas": "Adidas",

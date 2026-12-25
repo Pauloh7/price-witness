@@ -154,9 +154,7 @@ def main(argv: list[str] | None = None) -> None:
         ("pairs", "follow products that look the same in two stores"),
     ):
         command = commands.add_parser(name, help=text)
-        command.add_argument(
-            "stores", nargs=2 if name == "pairs" else "+", choices=[name for name, s in STORES.items() if s.collected]
-        )
+        command.add_argument("stores", nargs=2 if name == "pairs" else "+", choices=list(STORES))
         command.add_argument("--count", type=int, default=10)
         command.add_argument("--files", type=int, default=1, help="how many product sitemaps to read per store")
         command.add_argument("--seed", type=int)

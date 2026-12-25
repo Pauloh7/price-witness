@@ -159,6 +159,9 @@ products, and what was read is still saved and published. It also opens an issue
 pages that could not be read, per store, stay attached to the run for 14 days (`failed-pages`), with the address and the
 reason. Every number and sentence about the prices on the page is computed from the history, including the headline.
 
+The page draws the six prices that moved the most in the last 90 days, from R$ 0 and with no JavaScript. A day without a
+price, sold out or not read, is a cut in the line: nothing is drawn that was not read.
+
 ## Usage
 
 Python 3.12 or later.

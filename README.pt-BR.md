@@ -163,6 +163,9 @@ Ela também abre uma issue, uma por vez. Até três páginas por loja que não p
 14 dias (`failed-pages`), com o endereço e o motivo. Todo número e toda frase sobre os preços na página são calculados
 do histórico, inclusive o título.
 
+A página desenha os seis preços que mais variaram nos últimos 90 dias, a partir de R$ 0 e sem JavaScript. Dia sem preço,
+esgotado ou não lido, é um corte na linha: nada é desenhado sem ter sido lido.
+
 ## Uso
 
 Python 3.12 ou mais novo.

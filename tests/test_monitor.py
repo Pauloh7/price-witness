@@ -364,6 +364,43 @@ def test_sizes_that_change_together_are_one_change_on_the_page() -> None:
     assert "1 change since Dec 22, 2026" in page.render(history)
 
 
+def test_the_chart_draws_only_the_days_with_a_price() -> None:
+    history, noon = History(":memory:"), NOW + timedelta(hours=12)
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    history.track("panvel", [URL, f"{URL}1"], noon)
+    # Only the last good reading of a day counts.
+    history.save("panvel", URL, noon - timedelta(hours=1), Verdict.OK, changed(offers, price=Decimal(500)))
+    sold_out = changed(offers, in_stock=False, price=None, seller=None)
+    full, half = changed(offers, price=Decimal(100)), changed(offers, price=Decimal(50))
+    days: list[list[Offer]] = [full, [], half, sold_out, full]
+    for i, found in enumerate(days):
+        history.save("panvel", URL, noon + timedelta(days=i), Verdict.OK if found else Verdict.BLOCKED, found)
+        history.save("panvel", f"{URL}1", noon + timedelta(days=i), Verdict.OK, offers)
+    html = page.render(history)
+    assert "Of 2 products on sale, 1 changed price between Dec 23, 2026 and Dec 27, 2026" in html
+    assert html.count("<figure>") == 1 and "Lowest R$ 50.00, highest R$ 100.00" in html
+    assert 'd="M0.00 10.3H60.00M120.00 53.1H180.00M240.00 10.3H300.00"' in html
+    titles = ["23, 2026: R$ 100.00", "24, 2026: no price read", "25, 2026: R$ 50.00", "26, 2026: sold out"]
+    assert all(f"<title>Dec {title}</title>" in html for title in titles)
+
+
+def test_the_chart_has_the_products_that_moved_the_most(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(page, "CHART_DAYS", 3)
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    for i in range(8):
+        name = changed(offers, name=f"<b>Soap {i}</b>")
+        # The last one moved the most of all, but before the days of the chart.
+        for day, price in enumerate([100, 100, 100 + i, 100] if i < 7 else [900, 100, 100, 100]):
+            found = changed(name, price=Decimal(price))
+            history.save("panvel", f"{URL}{i}", NOW + timedelta(days=day, hours=12), Verdict.OK, found)
+    html = page.render(history)
+    charts = html[html.index('<div class="charts">') : html.index("The same product in different stores")]
+    order = [charts.index(f"&lt;b&gt;Soap {i}&lt;/b&gt;") for i in (6, 5, 4, 3, 2, 1)]
+    assert order == sorted(order) and charts.count("<figure>") == 6 and "<b>Soap" not in charts
+    assert "8 products on sale, 6 changed price between Dec 24, 2026 and Dec 26, 2026" in html
+
+
 def site(answers: dict[str, httpx.Response]) -> tuple[list[str], Callable[[str], Client]]:
     asked: list[str] = []
 

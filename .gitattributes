@@ -1,0 +1,3 @@
+# Saved store pages used by the tests. They are not code of this project,
+# so GitHub leaves them out of the language count.
+tests/data/pages/** linguist-vendored

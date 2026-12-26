@@ -76,6 +76,7 @@ price-witness page site                          # write the public page to site
 - [How it works](docs/how-it-works.md): the damage test, the daily run, matching by barcode, adding a store
 - [What each store showed](docs/stores.md): results store by store, stores left out, and limits
 - [Who answered: the store or its bot protection?](docs/protections.md): 15 stores and what came back
+- [Could a language model replace the readers?](docs/llm.md): two small models on 106 real pages, and what they got wrong
 
 ## License
 

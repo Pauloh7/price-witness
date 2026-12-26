@@ -1,0 +1,107 @@
+store,case,url,right_answer,rule,rule_verdict,qwen3_text,qwen3_text_verdict,llama3.1_text,llama3.1_text_verdict,qwen3_text_jsonld,qwen3_text_jsonld_verdict,llama3.1_text_jsonld,llama3.1_text_jsonld_verdict,qwen3_sizes,llama3.1_sizes
+ultrafarma,sold out,https://www.ultrafarma.com.br/lidocaina-labcaina-50mgg-pomada-25g,sold out,sold out,right,sold out,right,"14,53",wrong,sold out,right,sold out,right,,
+ultrafarma,sold out,https://www.ultrafarma.com.br/agar-agar-brasmed-500mg-com-50-capsulas,sold out,sold out,right,sold out,right,"R$ 21,09",wrong,sold out,right,sold out,right,,
+ultrafarma,pix and card,https://www.ultrafarma.com.br/shampoo-clear-men-anticaspa-hidratacao-campea-200ml,17.76,18.31,wrong,"18,31",wrong,17.76,right,18.31,wrong,18.31,wrong,,
+ultrafarma,pix and card,https://www.ultrafarma.com.br/sinvastatina-40-mg-com-30-comprimidos-cimed-generico,9.25,9.54,wrong,"9,54",wrong,"9,25",right,"9,54",wrong,9.25,right,,
+panvel,sold out,https://www.panvel.com/panvel/loreal-professionnel-absolut-repair-molecular-kit-leave-in-serum-kit/p-10044526,sold out,no answer,no answer,sold out,right,sold out,right,sold out,right,sold out,right,,
+panvel,partner,https://www.panvel.com/panvel/body-splash-blue-giovanna-baby-260ml/p-10054898,68.49,68.49,right,68.49,right,"R$ 68,49",right,68.49,right,68.49,right,,
+panvel,partner,https://www.panvel.com/panvel/loreal-paris-kit-agua-micelar-200ml-serum-antirrugas-noturno-30ml-creme-anti-idade-noturno-49g-protetor-solar-facial-fluido-fps60-40g/p-10045900,406.00,406.00,right,406.00,right,"406,00",right,406.00,right,406.00,right,,
+panvel,partner,https://www.panvel.com/panvel/lola-cosmetics-pinga-acai-e-pracaxi-kit-oleo-reparador-pos-quimica-com-3-unidades/p-10059018,56.70,56.70,right,56.70,right,119.70,wrong,56.70,right,56.70,right,,
+panvel,partner,https://www.panvel.com/panvel/loreal-professionnel-absolut-repair-gold-quinoa-protein-kit-shampoo-refil/p-10060212,175.97,175.97,right,175.97,right,175.97,right,175.97,right,175.97,right,,
+panvel,one price,https://www.panvel.com/panvel/rivaroxabana-20mg-30-comprimidos-revestidos-brainfarma-generico/p-105195,33.99,33.99,right,224.76,wrong,"33,99",right,33.99,right,33.99,right,,
+arezzo,sold out,https://www.arezzo.com.br/bolsa-shopping-multicolorida-grande-croche/p/1955200030005U,sold out,sold out,right,no answer,no answer,1599.90,wrong,sold out,right,sold out,right,,
+arezzo,"options, some gone",https://www.arezzo.com.br/tenis-marrom-acamurcado-amarracao/p/1383600010005U,229.90,229.90,right,"199,90",wrong,"399,90",wrong,"229,89",right,229.90,right,right,no list
+arezzo,"options, some gone",https://www.arezzo.com.br/cinto-vermelho-couro-fino-fivela-geometrica-passadores/p/4300005410021U,259.90,259.90,right,"179,90",wrong,"179,90",wrong,259.90,right,259.9,right,listed one not on sale,no list
+arezzo,"options, some gone",https://www.arezzo.com.br/chinelo-marrom-salto-rasteiro-bico-redondo-tiras/p/1430900010003U,99.90,99.90,right,"99,90",right,99.90,right,99.90,right,99.9,right,right,no list
+arezzo,"options, some gone",https://www.arezzo.com.br/sandalia-verde-salto-alto-meia-pata-detalhe/p/1365900010009U,299.90,299.90,right,no answer,no answer,"R$ 399,90",wrong,299.9,right,299.9,right,right,no list
+arezzo,"options, some gone",https://www.arezzo.com.br/coturno-marrom-cano-curto-sola-tratorada-canelado/p/1402800010002U,399.90,399.90,right,"399,90",right,399.90,right,399.90,right,399.9,right,right,no list
+arezzo,"options, all on sale",https://www.arezzo.com.br/chinelo-de-dedo-aqua-flatform-metais-brizza/p/1902602000003U,109.90,109.90,right,no answer,no answer,"R$ 399,90",wrong,109.90,right,109.9,right,,
+arezzo,one price,https://www.arezzo.com.br/bolsa-tote-natural-palha-media-alca-bambu/p/5001814050006U,1399.90,1399.90,right,"1599,90",wrong,"1599,90",wrong,1399.9,right,1399.9,right,,
+brastemp,sold out,https://www.brastemp.com.br/geladeira-brastemp-frost-free-inverse-inox-bre85mk/p,sold out,sold out,right,sold out,right,no answer,no answer,sold out,right,no answer,no answer,,
+brastemp,one price,https://www.brastemp.com.br/dobradica-do-tampao-para-fogao-w10622503/p,96.90,96.90,right,96.90,right,96.90,right,96.90,right,96.90,right,,
+motorola,sold out,https://www.motorola.com.br/carregador-de-parede-motorola-turbo-power-68w-sem-cabo/p,sold out,sold out,right,no answer,no answer,no answer,no answer,sold out,right,no answer,no answer,,
+motorola,"options, some gone",https://www.motorola.com.br/smartphone-motorola-edge-70-5g-256gb--moto-buds-2/p,3389.00,3389.00,right,4049.10,wrong,"R$ 4.049,10",wrong,3389,right,"R$ 4.049,10",wrong,,
+motorola,"options, some gone",https://www.motorola.com.br/smartphone-moto-g86-5g-256gb/p,1999.00,1999.00,right,2249.00,wrong,"2.249,00",wrong,2221.11,wrong,"R$ 2.249,00",wrong,,
+motorola,"options, all on sale",https://www.motorola.com.br/smartphone-motorola-edge-70-fusion-512gb-5g/p,2699.10,2699.10,right,3299.00,wrong,"R$ 3.299,00",wrong,3299.00,wrong,"R$ 2,699.10",right,,
+motorola,pix and card,https://www.motorola.com.br/cabo-dados-carga-micro-usb-2-metros/p,39.00,39.00,right,no answer,no answer,no answer,no answer,39.00,right,"39,00",right,,
+motorola,pix and card,https://www.motorola.com.br/kit-smartphone-motorola-moto-g86-512-gb-12-gb-ram-moto-buds-2-1/p,2398.50,2398.50,right,2249.00,wrong,"R$ 2.249,00",wrong,2398.5,right,"2.249,00",wrong,,
+boticario,sold out,https://www.boticario.com.br/produto/b75655-mascara-de-cilios-preta-too-long-intense-11g/,sold out,sold out,right,sold out,right,"R$ 54,90",wrong,sold out,right,sold out,right,,
+americanas,sold out,https://www.americanas.com.br/forno-eletrico-e-fritadeira-mueller-35-litros-air-preto-mfb35g-127-volts-7483378866/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+americanas,partner,https://www.americanas.com.br/cama-box-viuva-colchao-espuma-d33-orthoflex-milao-black-base-crc-suede-clean-128x188-7514693673/p,1087.98,1087.98,right,1087.98,right,"1.087,98",right,1087.98,right,"1.087,98",right,,
+americanas,partner,https://www.americanas.com.br/acabamento-em-l-para-painel-ripado-pvc-3-00x0-25x0-14-7506727875/p,29.98,29.98,right,"29,98",right,29.98,right,29.98,right,29.98,right,,
+americanas,partner,https://www.americanas.com.br/armario-multiuso-2-portas-nt-4015-2021-5396826086/p,339.98,339.98,right,"339,98",right,339.98,right,339.98,right,339.98,right,,
+americanas,one price,https://www.americanas.com.br/esmalte-colorama-cremoso-rosa-amanhecer-8ml-14868004/p,6.99,6.99,right,"6,99",right,"6,99",right,6.99,right,6.99,right,,
+polishop,sold out,https://www.polishop.com.br/hi-cool-climatizador-portatil-45-l-symphony/p,sold out,sold out,right,no answer,no answer,no answer,no answer,sold out,right,sold out,right,,
+polishop,pix and card,https://www.polishop.com.br/escova-hot-brush-4-em-1-be-emotion-polishop1/p,849.92,849.92,right,no answer,no answer,no answer,no answer,849.92,right,849.92,right,,
+polishop,pix and card,https://www.polishop.com.br/filamento-pla-lite-bambu-lab-para-impressora-3-d-1-kg/p,116.91,116.91,right,no answer,no answer,no answer,no answer,116.91,right,116.91,right,,
+kabum,sold out,https://www.kabum.com.br/produto/1056592/processador-intel-core-i7-3770-3-geracao-34ghz-cache-8mb-4-nucleos-8-threads-placa-de-video-intel-hd-graphics-4000-cm8063701211600,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+kabum,pix and card,https://www.kabum.com.br/produto/953925/ssd-kingston-portatil-2tb-usb-3-2-gen-2-leitura-1050-mb-s-gravacao-950-mb-s-spsd-2tb,2569.90,2569.90,right,2569.90,right,"2.569,90",right,2569.90,right,"R$ 2.569,90",right,,
+kabum,pix and card,https://www.kabum.com.br/produto/626522/water-cooler-thermaltake-v2-th240-ultra-snow-argb-120mm-amd-intel-branco-cl-w404-pl12sw-a,1109.99,1109.99,right,1109.99,right,"R$ 1.109,99",right,1109.99,right,"1.109,99",right,,
+kabum,one price,https://www.kabum.com.br/produto/358558/ventoinha-c3tech-storm-80mm-preto-f7-50bk,9.99,9.99,right,"9,99",right,"R$ 9,99",right,9.99,right,9.99,right,,
+oceane,one price,https://www.oceane.com.br/kit-mamae-cuidados-de-skincare-k1765/p,363.90,363.90,right,"363,90",right,"R$ 363,90",right,363.90,right,"R$ 363,90",right,,
+hering,sold out,https://www.hering.com.br/bermuda-jeans-reta-infantil-menino-c4kf1asn/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+hering,"options, some gone",https://www.hering.com.br/colete-cropped-infantil-menina-em-trico-la3g1asi/p,89.99,89.99,right,89.99,right,"89,99",right,89.99,right,"89,99",right,no list,listed one not on sale
+hering,"options, some gone",https://www.hering.com.br/calca-infantil-menina-clochard-em-moletom-kzxk1asi/p,89.99,89.99,right,"89,99",right,"89,99",right,89.99,right,"89,99",right,no list,listed one not on sale
+hering,"options, some gone",https://www.hering.com.br/jaqueta-puffer-infantil-unissex-com-capuz-la551bsi/p,249.99,249.99,right,249.99,right,"249,99",right,249.99,right,249.99,right,no list,no list
+hering,"options, some gone",https://www.hering.com.br/pijama-curto-masculino-com-samba-cancao-estampado-76wx13den/p,139.99,139.99,right,"139,99",right,"129,99",wrong,139.99,right,139.99,right,no list,no list
+hering,"options, some gone",https://www.hering.com.br/shorts-infantil-menina-com-linho-la9q1asi/p,63.99,63.99,right,63.99,right,"63,99",right,63.99,right,"63,99",right,no list,listed one not on sale
+hering,"options, all on sale",https://www.hering.com.br/kit-3-pares-de-meia-unissex-cano-medio-kzhb1bsn/p,39.99,39.99,right,"39,99",right,39.99,right,39.99,right,39.99,right,,
+epoca,sold out,https://www.epocacosmeticos.com.br/la-roche-posay-kit-gel-de-limpeza-facial-serum-facial-protetor-solar-facial-com-cor-fps60-para-rejuvenescimento-facial-3/p,sold out,no answer,no answer,sold out,right,sold out,right,sold out,right,sold out,right,,
+epoca,sold out,https://www.epocacosmeticos.com.br/clear-men-sports-anticaspa-limpeza-profunda-shampoo-200ml/p,sold out,no answer,no answer,sold out,right,sold out,right,sold out,right,sold out,right,,
+epoca,"options, all on sale",https://www.epocacosmeticos.com.br/trio-de-sombras-nadia-tambasco-by-oceane-3-to-go-palette-/p,51.96,no answer,no answer,"51,96",right,51.96,right,51.96,right,51.96,right,,
+epoca,pix and card,https://www.epocacosmeticos.com.br/real-techniques--esponjas-kit-esponja-para-base-esponja-para-po/p,113.05,no answer,no answer,113.05,right,"113,05",right,11305,wrong,"113,05",right,,
+epoca,pix and card,https://www.epocacosmeticos.com.br/tio-nacho-kit-clareador-shampoo-415ml-condicionador-200ml/p,58.89,no answer,no answer,"58,89",right,"58,89",right,"58,89",right,58.89,right,,
+drogariasp,sold out,https://www.drogariasaopaulo.com.br/mascara-de-tratamento-capilar-skala-reconstrucao-450g/p,sold out,no answer,no answer,"68,99",wrong,"R$ 69,99",wrong,"68,99",wrong,no answer,no answer,,
+drogariasp,partner,https://www.drogariasaopaulo.com.br/ralph-lauren-polo-67-eau-de-toilette-perfume-masculino-17l89m76d15240671789ae76a1524140/p,297.00,no answer,no answer,297.00,right,"297,00",right,297.00,right,"R$ 297,00",right,,
+drogariasp,partner,https://www.drogariasaopaulo.com.br/cadeira-de-rodas-agile-com-elevacao-de-pernas-vermelha-44cm-999868715/p,3311.90,no answer,no answer,3311.90,right,"R$ 3.311,90",right,3311.90,right,"R$ 3.311,90",right,,
+drogariasp,partner,https://www.drogariasaopaulo.com.br/medicube-kojic-acid-turmeric-vita-eye-gel-serum-para-area-dos-olhos-30ml-1783g10286x2m180/p,151.00,no answer,no answer,151.00,right,"R$ 151,00",right,151.00,right,"R$ 151,00",right,,
+drogariasp,one price,https://www.drogariasaopaulo.com.br/condicionador-eudora-siage-volume-imediato-200ml/p,58.99,no answer,no answer,58.99,right,"58,99",right,58.99,right,"58,99",right,,
+telhanorte,sold out,https://www.telhanorte.com.br/luminaria-de-teto-blindada-tita-led-60-18w-6500k-branca-taschibra-1566660/p,sold out,sold out,right,sold out,right,"59,90",wrong,sold out,right,144.9,wrong,,
+telhanorte,sold out,https://www.telhanorte.com.br/ar-condicionado-split-hi-wall-serie-a1-9000btuh-frio-220v-tcl-1809660/p,sold out,sold out,right,sold out,right,"R$ 1.299,00",wrong,sold out,right,sold out,right,,
+telhanorte,pix and card,https://www.telhanorte.com.br/prateleira-revisteiro-10x10x45cm-branco-decorare-pratk-1723820/p,70.32,70.32,right,70.32,right,"R$ 70,32",right,70.32,right,70.32,right,,
+telhanorte,pix and card,https://www.telhanorte.com.br/adesivo-pvc-incolor-bisnaga-17g-tigre-25518/p,5.62,5.62,right,5.62,right,"R$ 7,49",wrong,5.62,right,5.62,right,,
+telhanorte,one price,https://www.telhanorte.com.br/vedacit-vedapren-fast-branco-bd-24-kg-1250183/p,709.90,709.90,right,"709,90",right,"R$ 709,90",right,709.90,right,"R$ 709,90",right,,
+rihappy,sold out,https://www.rihappy.com.br/boneca-baby-alive---boa-noite-peppa---loira---f2387---hasbro/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+rihappy,sold out,https://www.rihappy.com.br/fisher-price---linkimals---panda-brinquemos-juntos---mattel/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+rihappy,partner,https://www.rihappy.com.br/bau-organizador-caixa-de-brinquedos-retro-multimoveis-branco-cinza-1002057324/p,349.90,349.90,right,"349,90",right,"349,90",right,"349,90",right,"349,90",right,,
+rihappy,partner,https://www.rihappy.com.br/brinquedo-carro-controle-remoto-fuscao-classico-1970-polibrinq-1003282632/p,89.90,89.90,right,"89,90",right,"89,90",right,89.90,right,"89,90",right,,
+rihappy,partner,https://www.rihappy.com.br/bichinhos-chocalhos-com-5-figuras---pura-diversao-1002082044/p,169.90,169.90,right,"169,90",right,169.90,right,169.90,right,"169,90",right,,
+rihappy,pix and card,https://www.rihappy.com.br/quebra-cabeca-grandao---120-pecas---disney---frozen---toyster/p,56.91,59.91,wrong,"56,91",right,56.91,right,"56,91",right,"59,91",wrong,,
+rihappy,pix and card,https://www.rihappy.com.br/brinquedo-educativo-seninha-minha-primeira-oficina-pakitoys/p,160.54,168.99,wrong,"160,54",right,"168,99",wrong,"168,99",wrong,"168,99",wrong,,
+tokstok,sold out,https://www.tokstok.com.br/mesa-1-gaveta-1-20-m-x-60-cm-preto-musgo-hanna/p,sold out,sold out,right,sold out,right,no answer,no answer,sold out,right,sold out,right,,
+tokstok,sold out,https://www.tokstok.com.br/tampo-de-pedra-oval-1-98-m-x-1-22-m-travertino-tulipe/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+tokstok,pix and card,https://www.tokstok.com.br/de-xicara-de-cha-c-6-pecas-maruru-areia-argila-jg/p,377.46,377.46,right,377.46,right,377.46,right,377.46,right,377.46,right,,
+tokstok,pix and card,https://www.tokstok.com.br/leque-decorativo-39-cm-x-26-cm-fibra-clara-canela-do-ceilao-helbron/p,71.91,71.91,right,71.91,right,71.91,right,"71,91",right,71.91,right,,
+tokstok,one price,https://www.tokstok.com.br/50-cm-x-70-cm-delicade-cade-patisserie-a-la-framboise-bleu-cendre-fronha/p,29.90,29.90,right,29.90,right,"R$ 29,90",right,29.90,right,"R$ 29,90",right,,
+lupo,sold out,https://www.lupo.com.br/products/samba-cancao-algodao-masculina-lupo-bnbf,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+lupo,"options, some gone",https://www.lupo.com.br/products/t-shirt-kids-uv-protection-unissex,115.90,115.90,right,115.90,right,115.90,right,115.90,right,115.90,right,listed one not on sale,listed one not on sale
+lupo,"options, some gone",https://www.lupo.com.br/products/sunga-lisa-infantil-masculina-lupo-idw1,93.90,93.90,right,93.90,right,93.90,right,93.90,right,93.90,right,right,listed one not on sale
+lupo,"options, some gone",https://www.lupo.com.br/products/calcinha-cos-alto-sem-costura-carnaval-feminina-lupo,57.90,57.90,right,57.90,right,57.90,right,57.90,right,57.90,right,right,listed one not on sale
+lupo,"options, some gone",https://www.lupo.com.br/products/sutia-perfect-basico-feminino-lupo-lmd4,124.90,124.90,right,"124,90",right,124.90,right,"124,90",right,124.90,right,right,listed one not on sale
+lupo,"options, some gone",https://www.lupo.com.br/products/calca-lupo-af-leg-black-friday,119.90,119.90,right,119.90,right,119.90,right,119.90,right,119.90,right,right,listed one not on sale
+lupo,"options, some gone",https://www.lupo.com.br/products/cueca-boxer-adulto-com-elastano-tw7l,38.90,38.90,right,38.90,right,38.90,right,38.90,right,38.90,right,right,listed one not on sale
+lupo,"options, all on sale",https://www.lupo.com.br/products/meia-cano-longo-sem-punho-masculina-lupo-u4al,18.90,18.90,right,"18,90",right,18.90,right,1890,wrong,18.90,right,,
+consul,sold out,https://www.consul.com.br/controle-remoto-para-ar-condicionado-janela-consul-w11172747/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+consul,sold out,https://www.consul.com.br/placa-eletronica-127v-bmc29a-w11759512/p,sold out,sold out,right,sold out,right,sold out,right,sold out,right,sold out,right,,
+consul,one price,https://www.consul.com.br/dobradica-da-porta-para-geladeira-e-freezer-w10893524/p,7.06,7.06,right,"7,06",right,"7,06",right,"7,06",right,7.06,right,,
+decathlon,"options, some gone",https://www.decathlon.com.br/camiseta-mizuno-big-logo-masculina-2145985085/p,109.99,109.99,right,"109,99",right,109.99,right,109.99,right,109.99,right,right,listed one not on sale
+decathlon,"options, some gone",https://www.decathlon.com.br/camiseta-mcd-more-core-frisos-sm23-masculina-vermelho-2145110921/p,112.50,112.50,right,112.50,right,"112,50",right,112.50,right,"112,50",right,right,right
+decathlon,"options, some gone",https://www.decathlon.com.br/regata-de-treino-under-armour-pride-knockout-2145285563/p,129.99,129.99,right,"129,99",right,"R$ 129,99",right,129.99,right,129.99,right,listed one not on sale,listed one not on sale
+decathlon,"options, some gone",https://www.decathlon.com.br/tenis-new-balance-1080-v14-feminino-2145726076/p,933.90,933.90,right,"933,90",right,933.90,right,933.90,right,sold out,wrong,listed one not on sale,no list
+decathlon,"options, some gone",https://www.decathlon.com.br/tenis-running-feminino-asics-gt-1000-15-1012b994-003-2146020145/p,639.90,639.90,right,"639,90",right,"R$ 639,90",right,639.90,right,"R$ 639,90",right,right,right
+decathlon,"options, all on sale",https://www.decathlon.com.br/meiao-penalty-matis-infantil-26-32---413648-2145937886/p,35.90,35.90,right,"35,90",right,35.90,right,35.90,right,35.90,right,,
+decathlon,pix and card,https://www.decathlon.com.br/bola-de-futsal-umbro-sala-v-league-2145904761/p,237.49,237.49,right,"237,49",right,"R$ 237,49",right,237.49,right,237.49,right,,
+decathlon,pix and card,https://www.decathlon.com.br/raquete-de-squash-power-125-8573937-perfly/p,629.99,629.99,right,"629,99",right,629.99,right,629.99,right,"R$ 629,99",right,,
+decathlon,one price,https://www.decathlon.com.br/trofeu-vitoria-400981-78cm-2145995754/p,479.90,479.90,right,"479,90",right,479.90,right,"479,90",right,"479,90",right,,
+dafiti,"options, some gone",https://www.dafiti.com.br/Camiseta-Oakley-Ellipse-Sharp-Metal-SM26-Masculina-White-14858731.html,267.00,no answer,no answer,"267,00",right,"267,00",right,"267,00",right,"267,00",right,listed one not on sale,no list
+dafiti,"options, some gone",https://www.dafiti.com.br/Camiseta-Billabong-Chest-Pack-II-WT23-Masculina-Azul-Mescla-14758763.html,125.00,no answer,no answer,"125,00",right,"125,00",right,"125,00",right,"125,00",right,listed one not on sale,listed one not on sale
+dafiti,"options, some gone",https://www.dafiti.com.br/Jaqueta-Casual-Chino-Classic-15487989.html,899.00,no answer,no answer,"899,00",right,no answer,no answer,sold out,wrong,no answer,no answer,no list,no list
+dafiti,"options, some gone",https://www.dafiti.com.br/Vestido-Feminino-Com-Bolsos-Lapela-Marialicia-Bege-14970295.html,73.96,no answer,no answer,73.96,right,73.96,right,73.96,right,73.96,right,listed one not on sale,no list
+dafiti,"options, some gone",https://www.dafiti.com.br/Tenis-Infantil-Molekinha-Casual-Rosa-15338969.html,94.99,no answer,no answer,"94,99",right,"94,99",right,"94,99",right,94.99,right,no list,no list
+dafiti,"options, all on sale",https://www.dafiti.com.br/Cinto-Social-Couro-Masculino-Fivela-Metal-Prata-Elegante-Branco-15435915.html,199.90,no answer,no answer,199.90,right,199.90,right,199.90,right,199.90,right,,
+dafiti,"options, all on sale",https://www.dafiti.com.br/Bermuda-Infantil-Tactel-Basiquinho-14389113.html,14.90,no answer,no answer,"14,90",right,"14,90",right,"14,90",right,14.90,right,,
+renner,partner,https://www.lojasrenner.com.br/p/sandalia-molekinha-strass-tiras-baby-branco-branco/-/A-7010706642250-br.lr,89.90,89.90,right,129.90,wrong,19.90,wrong,89.90,right,89.90,right,,
+renner,partner,https://www.lojasrenner.com.br/p/kit-2-ativadores-de-cachos-bossa-nova-215ml-cadiveu/-/A-7010704194816-br.lr,51.63,51.63,right,149.90,wrong,215.00,wrong,51.63,right,51.63,right,,
+renner,partner,https://www.lojasrenner.com.br/p/alfaparf-semi-di-lino-diamond-illuminating-mascara-capilar-200ml/-/A-7010706889289-br.lr,102.90,102.90,right,29.90,wrong,200.00,wrong,102.90,right,102.90,right,,
+renner,one price,https://www.lojasrenner.com.br/p/blusa-infantil-com-aplicacao-de-estrelas-e-alcas-cruzadas-tam-5-a-16-anos-branco/-/A-931771719-br.lr,59.90,59.90,right,119.90,wrong,"R$ 49,90",wrong,59.90,right,59.90,right,,
+zonasul,one price,https://www.zonasul.com.br/vinho-tinto-italiano-morellino-di-scansano-docg-750ml-1167057/p,198.00,198.00,right,"198,00",right,"R$ 198,00",right,"198,00",right,"198,00",right,,

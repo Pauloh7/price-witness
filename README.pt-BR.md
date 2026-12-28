@@ -52,7 +52,8 @@ recusada ou lida exatamente como antes. Duas não são, as duas pela mesma lacun
 
 Uma rodada no GitHub Actions lê 904 produtos, guarda o histórico como texto no branch
 [`data`](https://github.com/Pauloh7/price-witness/tree/data) e publica a página. Quando uma loja lê menos de 80% dos
-produtos, a rodada termina em vermelho e abre uma issue. Não há servidor nem serviço pago.
+produtos, a rodada termina em vermelho e abre uma issue sobre ela, fechada no próximo dia em que a loja for lida de novo.
+Não há servidor nem serviço pago.
 
 Ele respeita o `robots.txt`, espera pelo menos 3 segundos entre os pedidos a uma loja e identifica as proteções contra robôs sem
 contorná-las.

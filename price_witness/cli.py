@@ -2,7 +2,8 @@
 
 import argparse
 import random
-from collections import Counter
+import sqlite3
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -13,7 +14,7 @@ import httpx
 from price_witness import page
 from price_witness.collect import Result, collect, product_urls
 from price_witness.fetch import Client
-from price_witness.history import History, one_seller
+from price_witness.history import History, expected, one_seller
 from price_witness.models import LayoutChanged, Verdict
 from price_witness.pairs import suggest
 from price_witness.radar import visit_all
@@ -121,13 +122,18 @@ def radar(history: History) -> None:
 
 
 def unhealthy(history: History, names: list[str], minimum: int) -> list[str]:
-    """Stores where the last day read less than `minimum`% of the products that still exist."""
-    last = {row["store"]: row for row in history.days()}
+    """Stores where the last day read nothing, or less than `minimum`% of the products it should have."""
+    by_store: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for row in history.days():
+        by_store[row["store"]].append(row)
     bad = []
     for name in names:
-        row = last.get(name)
-        if row and row["ok"] * 100 < minimum * (row["followed"] - row["gone"]):
-            bad.append(f"{name}: {row['ok']} of {row['followed'] - row['gone']} products read")
+        if not (days := by_store.get(name)):
+            continue
+        last = days[-1]
+        if last["ok"] * 100 < minimum * max(1, expected(days)):  # with nothing left to read, 0 is still too little
+            gone = f", {last['gone']} gone" if last["gone"] else ""
+            bad.append(f"{name}: {last['ok']} of {last['followed']} products read{gone}")
     return bad
 
 

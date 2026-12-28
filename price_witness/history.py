@@ -7,7 +7,7 @@ most days no price changes. The views `readings` and `offers` give each reading 
 import sqlite3
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -99,6 +99,17 @@ SELECT DATE(seen_at, '-3 hours') AS day, STRFTIME('%H:%M', seen_at, '-3 hours') 
     site, url, verdict, http_status, protection, present, kind FROM visit
 ORDER BY id
 """
+
+
+def expected(days: Sequence[sqlite3.Row]) -> int:
+    """How many products the last of these days of one store should have read.
+
+    Only products gone since an earlier day are left out. One that is gone for the first time counts as not read:
+    when a store changes its addresses, every page answers 404 at once, and that is not products taken off sale.
+    """
+    *before, last = days
+    known = max((row["gone"] for row in before), default=0)
+    return int(last["followed"] - min(last["gone"], known))
 
 
 class History:

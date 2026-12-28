@@ -291,10 +291,10 @@ def _charts(history: History, first: str, today: str) -> str:
 
 
 def _changes(history: History, first: str) -> str:
-    # The sizes of one product that changed together are one change.
+    # The sizes of one product that changed together are one change. Some stores put the size in the name instead.
     groups: dict[tuple[object, ...], list[sqlite3.Row]] = defaultdict(list)
     for row in history.changes():
-        groups[tuple(row[k] for k in ("day", "store", "url", "was_cents", "cents"))].append(row)
+        groups[tuple(row[k] for k in ("day", "store", "url", "name", "was_cents", "cents"))].append(row)
     changes = list(groups.values())
     if not changes:
         return f"<p>No price or stock has changed since the first reading, on {_day(first)}.</p>"
@@ -321,10 +321,14 @@ def _health(days: list[sqlite3.Row], history: History) -> str:
     for row in days:
         by_store[row["store"]].append(row)
     failures: dict[str, list[str]] = defaultdict(list)
-    for row in history.summary():
-        if row["verdict"] != "ok":
-            by = f" ({row['protection']})" if row["protection"] else ""
-            failures[row["store"]].append(escape(f"{row['pages']} {row['verdict'].replace('_', ' ')}{by}"))
+    left = {store: readings[-1]["followed"] - readings[-1]["ok"] for store, readings in by_store.items()}
+    for row in history.failures():
+        by = f" ({row['protection']})" if row["protection"] else ""
+        failures[row["store"]].append(escape(f"{row['pages']} {row['verdict'].replace('_', ' ')}{by}"))
+        left[row["store"]] -= row["pages"]
+    for store, count in left.items():
+        if count > 0:
+            failures[store].append(f"{count} not tried")
     rows = []
     for store, readings in sorted(by_store.items()):
         last, cells = readings[-1], ""

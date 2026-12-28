@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from html import unescape
 
 from price_witness.fetch import Client, RobotsDenied
-from price_witness.models import LayoutChanged, Offer, Verdict
+from price_witness.models import InStoreOnly, LayoutChanged, Offer, Verdict
 from price_witness.stores import Store
 
 LOC = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)")
@@ -53,6 +53,8 @@ def read_page(client: Client, store: Store, url: str) -> Result:
         return Result(url, seen.verdict, [], page.status, seen.acted, seen.present, seen.evidence, page.text)
     try:
         offers = store.read(page.text)
+    except InStoreOnly as error:
+        return Result(url, Verdict.IN_STORE_ONLY, [], page.status, None, seen.present, str(error))
     except LayoutChanged as error:
         return Result(url, Verdict.LAYOUT_CHANGED, [], page.status, None, seen.present, str(error), page.text)
     return Result(url, Verdict.OK, offers, page.status, None, seen.present)

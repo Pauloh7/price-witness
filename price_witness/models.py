@@ -7,6 +7,7 @@ from enum import StrEnum
 
 class Verdict(StrEnum):
     OK = "ok"
+    IN_STORE_ONLY = "in_store_only"
     LAYOUT_CHANGED = "layout_changed"
     BLOCKED = "blocked"
     CHALLENGE = "challenge"
@@ -17,6 +18,10 @@ class Verdict(StrEnum):
 
 class LayoutChanged(Exception):
     """The page does not have the expected structure, or two parts of it disagree."""
+
+
+class InStoreOnly(Exception):
+    """The store marks the product as sold only in its physical stores: there is no online price to record."""
 
 
 @dataclass(frozen=True)

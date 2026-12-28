@@ -122,7 +122,7 @@ def radar(history: History) -> None:
 
 
 def unhealthy(history: History, names: list[str], minimum: int) -> list[str]:
-    """Stores where the last day read nothing, or less than `minimum`% of the products it should have."""
+    """Stores where the last run read nothing, or less than `minimum`% of the products it should have."""
     by_store: dict[str, list[sqlite3.Row]] = defaultdict(list)
     for row in history.days():
         by_store[row["store"]].append(row)
@@ -130,8 +130,9 @@ def unhealthy(history: History, names: list[str], minimum: int) -> list[str]:
     for name in names:
         if not (days := by_store.get(name)):
             continue
-        last = days[-1]
-        if last["ok"] * 100 < minimum * max(1, expected(days)):  # with nothing left to read, 0 is still too little
+        last = history.last_run(name)
+        wanted = max(1, expected([*days[:-1], last]))  # with nothing left to read, 0 is still too little
+        if last["ok"] * 100 < minimum * wanted:
             gone = f", {last['gone']} gone" if last["gone"] else ""
             bad.append(f"{name}: {last['ok']} of {last['followed']} products read{gone}")
     return bad

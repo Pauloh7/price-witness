@@ -20,12 +20,13 @@ Um scraper que quebra fazendo barulho é fácil de consertar. O que sai caro é 
 errado: preço zero, o preço de outro tamanho, "esgotado" porque um seletor não achou nada.
 
 Por isso cada leitor tira o preço e o estoque dos dados de dentro da página e confere com o que o comprador vê, ou com
-uma segunda cópia dos dados. Quando discordam, nada é gravado. Toda página termina em um de sete vereditos, e
+uma segunda cópia dos dados. Quando discordam, nada é gravado. Toda página termina em um de oito vereditos, e
 só o `ok` grava ofertas:
 
 | Veredito | Significado |
 |---|---|
 | `ok` | Preço e estoque foram confirmados, e o vendedor é conhecido |
+| `in_store_only` | A loja marca o produto como vendido só nas lojas físicas, então não há preço online |
 | `layout_changed` | A página veio, mas as partes discordam ou falta algo esperado |
 | `challenge` | Uma proteção contra robôs respondeu no lugar da loja, com um teste |
 | `blocked` | O pedido foi recusado |

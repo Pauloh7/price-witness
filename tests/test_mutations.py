@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from lxml import etree, html
 
-from price_witness.models import LayoutChanged
+from price_witness.models import InStoreOnly, LayoutChanged
 from price_witness.stores import STORES
 from tests.conftest import PAGES, store_of
 
@@ -97,21 +97,24 @@ def data(page: str) -> Iterator[tuple[str, str]]:
                 yield f"{how} {'.'.join(map(str, path))}", page[: script.start(2)] + text + page[script.end(2) :]
 
 
-def facts(offers: list[Any]) -> list[tuple[Any, ...]]:
+def facts(name: str, page: str) -> list[tuple[Any, ...]]:
+    try:
+        offers = STORES[store_of(name)].read(page)
+    except InStoreOnly as error:
+        return [(str(error),)]
     return sorted((o.sku, o.in_stock, str(o.price), str(o.card_price), str(o.seller)) for o in offers)
 
 
 @pytest.mark.parametrize("damage", [structure, one_witness, data], ids=lambda f: f.__name__)
 @pytest.mark.parametrize("name", PAGES)
 def test_no_damage_goes_unnoticed(name: str, damage: Any) -> None:
-    read = STORES[store_of(name)].read
-    expected = facts(read(PAGES[name]))
+    expected = facts(name, PAGES[name])
     tried = refused = 0
     silent = []
     for label, page in damage(PAGES[name]):
         tried += 1
         try:
-            result = facts(read(page))
+            result = facts(name, page)
         except LayoutChanged:
             refused += 1
             continue

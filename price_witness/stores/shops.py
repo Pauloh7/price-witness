@@ -10,7 +10,7 @@ from typing import Any
 
 from parsel import Selector
 
-from price_witness.models import LayoutChanged
+from price_witness.models import InStoreOnly, LayoutChanged
 from price_witness.stores.base import (
     agree,
     available,
@@ -120,12 +120,25 @@ def _whirlpool(page: Selector) -> list[Item]:
         raise LayoutChanged(f"unknown stock state: {state!r}")
     notice = bool(page.xpath(f"//h2[{_class('data-fs-out-of-stock-title')}]"))
     agree("sold-out notice", state == "out-of-stock", notice)
+    offer = field(product, "offers", dict)
+    seller = None
     if state == "in-stock":
         agree("code on the buy button", {sku}, set(page.xpath(f"{WHIRLPOOL_BUTTON}/@data-sku").getall()))
+        code = only(sorted(set(page.xpath(f"{WHIRLPOOL_BUTTON}/@data-seller").getall())), "seller on the buy button")
         # In VTEX, seller 1 is the store itself.
-        agree("seller on the buy button", {"1"}, set(page.xpath(f"{WHIRLPOOL_BUTTON}/@data-seller").getall()))
-    offer = field(product, "offers", dict)
-    return [Item(sku, field(product, "name", str), offer, state == "in-stock", product.get("gtin"))]
+        if code != "1":
+            seller = _whirlpool_partner(page, code, reais(offer))
+    return [Item(sku, field(product, "name", str), offer, state == "in-stock", product.get("gtin"), seller=seller)]
+
+
+def _whirlpool_partner(page: Selector, code: str, price: Decimal) -> str:
+    """Another seller inside the site, known only by its code. The page's state must have it as the one with stock."""
+    product = field(field(page_props(page), "data", dict), "product", dict)
+    offers = field(field(product, "offers", dict), "offers", list)
+    deal = only([x for x in offers if available(field(x, "availability", str))], "seller with stock")
+    agree("seller on the buy button", code, field(field(deal, "seller", dict), "identifier", str))
+    agree("price of the seller", price, reais(deal))
+    return code
 
 
 WHIRLPOOL_PRICE = shown("//*[@data-fs-product-price]//*[@data-fs-price-variant='spot']")
@@ -279,7 +292,13 @@ def _ultrafarma(page: Selector) -> list[Item]:
     sku = field(product, "sku", str)
     agree("code on display", {sku}, texts(page, f"//*[{_class('product-references')}]//strong"))
     in_stock = stock(page, f"{DETAILS}//*[{_class('product-stock')}]", {"Em estoque": True, "Indisponível": False})
-    return [Item(sku, field(product, "name", str), field(product, "offers", dict), in_stock)]
+    offer = field(product, "offers", dict)
+    if in_stock and page.xpath(f"{DETAILS}//*[{_class('exclusive-sale-in-physical-store')}]"):
+        # "Em estoque" is then about that store: the data says OutOfStock, and there is nothing to buy with.
+        agree("stock online", False, available(field(offer, "availability", str)))
+        agree("buy buttons", 0, len(page.xpath(f"{DETAILS}//button")))
+        raise InStoreOnly("marked as sold only in the physical store")
+    return [Item(sku, field(product, "name", str), offer, in_stock)]
 
 
 def _ultrafarma_pay(page: Selector, price: Decimal) -> tuple[Decimal, Decimal | None]:

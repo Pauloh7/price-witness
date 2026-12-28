@@ -74,9 +74,11 @@ GROUP BY 1, 2 ORDER BY 1, 2
 """
 
 # Compares each offer with the previous good reading of the same one, so a failed day is not a change.
+# Dafiti only names the sizes on sale: one that has just sold out keeps the name it had.
 CHANGES = """
 SELECT * FROM (
-    SELECT r.store, r.url, DATE(r.read_at, '-3 hours') AS day, o.name, o.variant, o.in_stock, o.cents,
+    SELECT r.store, r.url, DATE(r.read_at, '-3 hours') AS day, o.name, o.in_stock, o.cents,
+        COALESCE(o.variant, LAG(o.variant) OVER offer_history) AS variant,
         LAG(o.in_stock) OVER offer_history AS was_in_stock, LAG(o.cents) OVER offer_history AS was_cents
     FROM offers o JOIN readings r ON r.id = o.reading_id
     WINDOW offer_history AS (PARTITION BY r.store, r.url, o.sku ORDER BY r.id)

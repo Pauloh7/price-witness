@@ -393,6 +393,21 @@ def test_sizes_that_change_together_are_one_change_on_the_page() -> None:
     assert "1 change since Dec 22, 2026" in page.render(history)
 
 
+def test_one_size_that_sells_out_is_not_the_whole_product() -> None:
+    """Seen at Dafiti on Dec 24, 2026: size M sold out, and the page showed the blouse as sold out."""
+    history = History(":memory:")
+    url = "https://www.dafiti.com.br/x-1.html"
+    offers = STORES["dafiti"].read(PAGES["dafiti-sizes"])
+    assert [(o.variant, o.in_stock) for o in offers] == [("P", True), ("M", True), ("G", True)]
+    history.track("dafiti", [url], NOW)
+    history.save("dafiti", url, NOW, Verdict.OK, offers)
+    # The store has no button, and so no name, for a size that is not on sale.
+    gone = replace(offers[1], in_stock=False, price=None, seller=None, variant=None)
+    history.save("dafiti", url, NOW + timedelta(days=1), Verdict.OK, [offers[0], gone, offers[2]])
+    assert [(r["variant"], r["in_stock"]) for r in history.changes()] == [("M", 0)]
+    assert "Size or option: M<" in page.render(history)
+
+
 def test_the_chart_draws_only_the_days_with_a_price() -> None:
     history, noon = History(":memory:"), NOW + timedelta(hours=12)
     offers = STORES["panvel"].read(PAGES["panvel-discount"])

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from html import escape
 from pathlib import Path
 
 import httpx
@@ -274,6 +275,46 @@ def test_a_store_that_reads_too_little_is_unhealthy() -> None:
     for i in range(1, 5):
         history.save("panvel", f"{URL}{i}", NOW, Verdict.OK if i < 4 else Verdict.NOT_FOUND, offers if i < 4 else [])
     assert cli.unhealthy(history, ["panvel"], 80) == []
+
+
+def test_a_second_run_that_is_refused_on_the_same_day_is_unhealthy() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    urls = [f"{URL}{i}" for i in range(10)]
+    history.track("panvel", urls, NOW)
+    for url in urls:
+        history.save("panvel", url, NOW, Verdict.OK, offers)
+    assert cli.unhealthy(history, ["panvel"], 80) == []
+    for url in urls[:2]:
+        history.save("panvel", url, NOW + timedelta(hours=1), Verdict.CHALLENGE, [], 403, "datadome")
+    assert [(r["day"], r["ok"]) for r in history.days()] == [("2026-12-22", 8)]  # what the day has is still published
+    assert cli.unhealthy(history, ["panvel"], 80) == ["panvel: 0 of 10 products read"]
+
+
+def test_the_page_says_what_was_not_read_on_the_last_day_only() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    urls = [f"{URL}{i}" for i in range(5)]
+    history.track("panvel", urls, NOW)
+    for i, url in enumerate(urls):
+        history.save("panvel", url, NOW, *((Verdict.OK, offers) if i < 4 else (Verdict.LAYOUT_CHANGED, [])))
+    assert "<td>1 layout changed</td>" in page._health(history.days(), history)
+    later = NOW + timedelta(days=1)
+    history.save("panvel", urls[0], later, Verdict.OK, offers)
+    history.save("panvel", urls[1], later, Verdict.IN_STORE_ONLY, [], 200)
+    history.save("panvel", urls[2], later, Verdict.CHALLENGE, [], 403, "datadome")
+    html = page._health(history.days(), history)
+    assert "1 of 5</td><td>1 challenge (datadome), 1 in store only, 2 not tried</td>" in html
+
+
+def test_sizes_named_in_the_product_name_are_separate_changes() -> None:
+    history = History(":memory:")
+    first = changed(STORES["epoca"].read(PAGES["epoca-three-sizes"]), price=Decimal(50), card_price=None)
+    assert len({o.name for o in first}) == 3
+    history.save("epoca", "e/p", NOW, Verdict.OK, first)
+    history.save("epoca", "e/p", NOW + timedelta(days=1), Verdict.OK, changed(first, price=Decimal(40)))
+    html = page._changes(history, "2026-12-23")
+    assert "<p>3 changes since" in html and all(escape(o.name) in html for o in first)
 
 
 def test_a_store_whose_pages_vanish_together_is_unhealthy() -> None:

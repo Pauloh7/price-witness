@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from price_witness.models import LayoutChanged, Offer
+from price_witness.models import InStoreOnly, LayoutChanged, Offer
 from price_witness.stores import STORES
 from price_witness.stores.base import available, brl, gtin, number
 from tests.conftest import PAGES, store_of
@@ -26,6 +26,7 @@ EXPECTED = {
     "lupo-size-sold-out": (4, 2, "47.90", None, "Lupo", "07909392783627"),
     "brastemp-in-stock": (1, 1, "519.90", None, "Brastemp", "07891129464728"),
     "consul-in-stock": (1, 1, "145.90", None, "Consul", "07891129329041"),
+    "consul-partner": (1, 1, "31.25", None, "seguroseservicoscns", None),
     "telhanorte-pix-and-card": (1, 1, "1128.50", "1187.90", "Telhanorte", "07898408093464"),
     "telhanorte-one-price": (1, 1, "18.90", "18.90", "Telhanorte", "07896380131068"),
     "telhanorte-tile-box": (1, 1, "75.86", "75.86", "Telhanorte", "07908064305655"),
@@ -132,10 +133,34 @@ def test_each_size_has_its_own_stock(name: str) -> None:
     assert all((o.price is None) != o.in_stock for o in offers)
 
 
-def test_a_store_only_product_is_refused() -> None:
-    page = PAGES["panvel-discount"].replace("schema.org/InStock", "schema.org/InStoreOnly")
-    with pytest.raises(LayoutChanged, match="InStoreOnly"):
-        STORES["panvel"].read(page)
+@pytest.mark.parametrize("name", ["panvel-in-store-only", "ultrafarma-in-store-only"])
+def test_a_product_sold_only_in_physical_stores_has_no_online_price(name: str) -> None:
+    with pytest.raises(InStoreOnly):
+        STORES[store_of(name)].read(PAGES[name])
+
+
+@pytest.mark.parametrize(("old", "new"), [("OutOfStock", "InStock"), ("</p>", "</p><button>Comprar</button>")])
+def test_the_physical_store_mark_must_agree_with_the_rest_of_the_page(old: str, new: str) -> None:
+    page = PAGES["ultrafarma-in-store-only"]
+    assert old in page
+    with pytest.raises(LayoutChanged):
+        STORES["ultrafarma"].read(page.replace(old, new))
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ('"identifier": "seguroseservicoscns"', '"identifier": "other"'),
+        ('data-seller="seguroseservicoscns"', 'data-seller="1"'),
+        ("schema.org/OutOfStock", "schema.org/InStock"),
+    ],
+)
+def test_a_partner_must_be_the_one_seller_with_stock(old: str, new: str) -> None:
+    page = PAGES["consul-partner"]
+    assert old in page
+    # A single one of the two buttons, or the data, naming someone else.
+    with pytest.raises(LayoutChanged):
+        STORES["consul"].read(page.replace(old, new, 1))
 
 
 @pytest.mark.parametrize("name", PAGES)

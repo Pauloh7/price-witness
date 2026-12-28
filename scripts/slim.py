@@ -12,6 +12,7 @@ from pathlib import Path
 
 from lxml import etree, html
 
+from price_witness.models import InStoreOnly
 from price_witness.stores import STORES
 
 KEEP = {
@@ -71,6 +72,8 @@ PROPS = {
     " product.variantOptions.stock.stockLevel",
     "renner": "product.skuId product.outOfStock product.purchasable product.salePriceFormatted"
     " product.listPriceFormatted product.variants",
+    "consul": "data.product.offers.offers.availability data.product.offers.offers.price"
+    " data.product.offers.offers.priceCurrency data.product.offers.offers.seller",
     "tokstok": "product.id product.stockAvailability product.availableQuantity product.simulationPrice",
 }
 VTEX = "itemId name ean sellers sellerName commertialOffer AvailableQuantity spotPrice Price Installments"
@@ -202,11 +205,18 @@ def slim(store: str, page: str) -> str:
     return html.tostring(tree, encoding="unicode", doctype="<!DOCTYPE html>") + "\n"
 
 
+def read(store: str, page: str) -> object:
+    try:
+        return STORES[store].read(page)
+    except InStoreOnly as error:
+        return str(error)
+
+
 def main() -> None:
     store, source, target = sys.argv[1:]
     page = Path(source).read_text("utf-8")
     result = slim(store, page)
-    if STORES[store].read(result) != STORES[store].read(page):
+    if read(store, result) != read(store, page):
         raise SystemExit(f"{source}: the cut page reads differently, nothing written")
     Path(target).write_text(result, "utf-8", newline="\n")
     print(f"{target}: {len(page)} -> {len(result)} characters")

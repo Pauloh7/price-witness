@@ -92,7 +92,9 @@ page](../tests/data/pages/drogariasp-sold-out.html)).
   Shipping is not included.
 - Outside Panvel, Drogaria São Paulo, Motorola and Océane, the seller's name comes from one place on the page.
 - Lupo, Natura, Brastemp and Consul do not name the seller in the JSON-LD, so the store itself is recorded. At Brastemp
-  and Consul this requires the buy button to have seller 1.
+  and Consul this requires the buy button to have seller 1. Another seller is recorded by its code, such as
+  `seguroseservicoscns`, when the page state has it as the only one with stock, at the same price. The page gives no
+  name for it.
 - Arezzo, Tok&Stok and Zona Sul name no seller anywhere on the page, so the store itself is recorded. Polishop does not
   name it either, and is recorded when the page state has seller 1.
 - No sold-out page was found at Renner or Zona Sul, so a page without the buy button is refused. At Renner, only the size
@@ -109,6 +111,8 @@ page](../tests/data/pages/drogariasp-sold-out.html)).
   Panvel listed another seller, by name and without a price (`sellers` in the page state). None of the 23 Época and 22
   Decathlon products checked had two sellers with stock.
 - Two products whose pages never could be read, one at KaBuM! and one at Decathlon, were replaced on 2026-12-23.
-- Two controlled medicines at Panvel are reported as `layout_changed`: the page state says `InStoreOnly`, while the page
-  shows a price and a button to buy. The page does not say which one is right, so nothing is recorded.
+- Five of the followed medicines are reported as `in_store_only`, with no price (checked on 2026-12-28). Three are at
+  Ultrafarma, which marks them as an exclusive sale of its physical store and has no button to buy. Two are at Panvel:
+  the page state says `InStoreOnly`, while the page shows a price and a button to buy. Whether that button leads to an
+  order was not checked.
 - `robots.txt` is respected, and a store whose `robots.txt` cannot be read is not collected.

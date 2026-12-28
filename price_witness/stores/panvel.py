@@ -5,7 +5,7 @@ from typing import Any
 
 from parsel import Selector
 
-from price_witness.models import LayoutChanged, Offer
+from price_witness.models import InStoreOnly, LayoutChanged, Offer
 from price_witness.stores.base import agree, available, brl, field, gtin, json_ld, number, only, reais, text_of
 
 
@@ -38,6 +38,9 @@ def read(html: str) -> list[Offer]:
     name = " ".join(field(product, "name", str).split())
     agree("name", name, text_of(only(page.css("h1"), "h1")))
 
+    # Seen on two controlled medicines. The page still shows a price and a button to buy, so the price is not recorded.
+    if state.get("stockStatus") == "https://schema.org/InStoreOnly":
+        raise InStoreOnly("the page state says InStoreOnly")
     in_stock = available(state.get("stockStatus"))
     shown = {brl(text_of(x)) for x in page.css("span.deal-price")}
     notice = {text_of(x) for x in page.css("[data-cy=product-unavailable] .unavailable-container__title")}

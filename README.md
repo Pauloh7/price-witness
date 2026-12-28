@@ -20,12 +20,13 @@ A scraper that breaks loudly is easy to fix. The expensive kind keeps running an
 zero, the price of another size, "sold out" because a selector found nothing.
 
 So each reader takes the price and the stock from the data inside the page and checks them against what the buyer sees,
-or against a second copy of the data. When they disagree, nothing is recorded. Every page ends in one of seven
+or against a second copy of the data. When they disagree, nothing is recorded. Every page ends in one of eight
 verdicts, and only `ok` stores offers:
 
 | Verdict | Meaning |
 |---|---|
 | `ok` | Price and stock were confirmed, and the seller is known |
+| `in_store_only` | The store marks the product as sold only in its physical stores, so there is no online price |
 | `layout_changed` | The page came, but its parts disagree or something expected is missing |
 | `challenge` | A bot protection answered in the store's place, with a test |
 | `blocked` | The request was refused |

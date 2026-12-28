@@ -93,7 +93,9 @@ teste](../tests/data/pages/drogariasp-sold-out.html)).
   não está incluído.
 - Fora da Panvel, da Drogaria São Paulo, da Motorola e da Océane, o nome do vendedor vem de um lugar só da página.
 - Lupo, Natura, Brastemp e Consul não dizem o vendedor no JSON-LD, então é gravada a própria loja. Na Brastemp e na
-  Consul isso exige que o botão de compra traga o vendedor 1.
+  Consul isso exige que o botão de compra traga o vendedor 1. Outro vendedor é gravado pelo código, como
+  `seguroseservicoscns`, quando o estado da página o traz como o único com estoque, pelo mesmo preço. A página não diz o
+  nome dele.
 - Arezzo, Tok&Stok e Zona Sul não dizem o vendedor em lugar nenhum da página, então é gravada a própria loja. A Polishop
   também não diz, e é gravada quando o estado da página traz o vendedor 1.
 - Nenhuma página esgotada foi encontrada na Renner nem na Zona Sul, então página sem o botão de compra é recusada. Na
@@ -110,6 +112,8 @@ teste](../tests/data/pages/drogariasp-sold-out.html)).
   Panvel listavam outro vendedor, com nome e sem preço (`sellers` nos dados internos). Nenhum dos 23 produtos da Época
   e 22 da Decathlon conferidos tinha dois vendedores com estoque.
 - Dois produtos cujas páginas nunca puderam ser lidas, um da KaBuM! e um da Decathlon, foram trocados em 23/12/2026.
-- Dois remédios controlados da Panvel saem como `layout_changed`: os dados internos dizem `InStoreOnly`, mas a página
-  mostra preço e botão de compra. A página não diz qual está certo, então nada é gravado.
+- Cinco dos remédios acompanhados saem como `in_store_only`, sem preço (conferido em 28/12/2026). Três são da
+  Ultrafarma, que os marca como venda exclusiva da loja física e não tem botão de compra. Dois são da Panvel: os dados
+  internos dizem `InStoreOnly`, mas a página mostra preço e botão de compra. Se esse botão leva a um pedido, não foi
+  conferido.
 - O `robots.txt` é respeitado, e loja cujo `robots.txt` não pode ser lido não é coletada.

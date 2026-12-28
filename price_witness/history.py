@@ -73,6 +73,29 @@ WHERE r.id IN (SELECT MAX(id) FROM readings GROUP BY store, url, DATE(read_at, '
 GROUP BY 1, 2 ORDER BY 1, 2
 """
 
+# The last run of a store alone. A day with a good run and then a refused one still has a good reading of most products.
+LAST_RUN = """
+SELECT DATE(r.read_at, '-3 hours') AS day, r.store,
+    SUM(r.verdict = 'ok') AS ok, SUM(r.verdict = 'not_found') AS gone,
+    (SELECT COUNT(*) FROM product p
+     WHERE p.store = r.store AND DATE(p.added_at, '-3 hours') <= DATE(r.read_at, '-3 hours')) AS followed
+FROM readings r
+WHERE r.id IN (
+    SELECT MAX(id) FROM readings
+    WHERE store = ? AND read_at = (SELECT MAX(read_at) FROM readings WHERE store = ?) GROUP BY url
+)
+GROUP BY 1, 2
+"""
+
+# What was not read on the last day of each store, by the last reading of each address on that day.
+FAILURES = """
+SELECT r.store, r.verdict, r.protection, COUNT(*) AS pages FROM readings r
+JOIN (SELECT store, MAX(DATE(read_at, '-3 hours')) AS day FROM readings GROUP BY store) last
+    ON last.store = r.store AND last.day = DATE(r.read_at, '-3 hours')
+WHERE r.id IN (SELECT MAX(id) FROM readings GROUP BY store, url, DATE(read_at, '-3 hours')) AND r.verdict <> 'ok'
+GROUP BY r.store, r.verdict, r.protection ORDER BY r.store, pages DESC, r.verdict
+"""
+
 # Compares each offer with the previous good reading of the same one, so a failed day is not a change.
 # Dafiti only names the sizes on sale: one that has just sold out keeps the name it had.
 CHANGES = """
@@ -248,6 +271,14 @@ class History:
 
     def days(self) -> list[sqlite3.Row]:
         return self.db.execute(DAYS).fetchall()
+
+    def last_run(self, store: str) -> sqlite3.Row:
+        """The same columns as `days`, for the last run of a store that has readings."""
+        row: sqlite3.Row = self.db.execute(LAST_RUN, (store, store)).fetchone()
+        return row
+
+    def failures(self) -> list[sqlite3.Row]:
+        return self.db.execute(FAILURES).fetchall()
 
     def changes(self) -> list[sqlite3.Row]:
         return self.db.execute(CHANGES).fetchall()

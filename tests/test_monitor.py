@@ -276,6 +276,35 @@ def test_a_store_that_reads_too_little_is_unhealthy() -> None:
     assert cli.unhealthy(history, ["panvel"], 80) == []
 
 
+def test_a_store_whose_pages_vanish_together_is_unhealthy() -> None:
+    history = History(":memory:")
+    offers = STORES["panvel"].read(PAGES["panvel-discount"])
+    urls = [f"{URL}{i}" for i in range(10)]
+    history.track("panvel", urls, NOW)
+
+    def day(number: int, gone: int) -> list[str]:
+        for i, url in enumerate(urls):
+            verdict, found = (Verdict.NOT_FOUND, []) if i < gone else (Verdict.OK, offers)
+            history.save("panvel", url, NOW + timedelta(days=number), verdict, found)
+        return cli.unhealthy(history, ["panvel"], 80)
+
+    assert day(0, gone=10) == ["panvel: 0 of 10 products read, 10 gone"]  # on the first day too
+    assert day(1, gone=2) == []
+    assert day(2, gone=2) == []
+    # A few products leaving, one day after another, is the life of a store.
+    history = History(":memory:")
+    history.track("panvel", urls, NOW)
+    assert [day(n, gone=n) for n in range(1, 7)] == [[]] * 6
+    # Most of them on the same day is not.
+    history = History(":memory:")
+    history.track("panvel", urls, NOW)
+    assert day(0, gone=1) == []
+    assert day(1, gone=9) == ["panvel: 1 of 10 products read, 9 gone"]
+    assert 'class="bad"' in page.render(history)
+    # And a store with nothing left to read is never healthy.
+    assert day(2, gone=10) == day(3, gone=10) == ["panvel: 0 of 10 products read, 10 gone"]
+
+
 def test_keeps_some_of_the_pages_that_could_not_be_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     broken = PAGES["panvel-discount"].replace("deal-price", "new-price") + "\r\né"
     urls = [f"{URL}{i}" for i in range(7)]

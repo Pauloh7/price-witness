@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from html import escape
 
-from price_witness.history import History, one_seller, plain
+from price_witness.history import History, expected, one_seller, plain
 
 NAMES = {
     "panvel": "Panvel",
@@ -328,8 +328,8 @@ def _health(days: list[sqlite3.Row], history: History) -> str:
     rows = []
     for store, readings in sorted(by_store.items()):
         last, cells = readings[-1], ""
-        for row in readings[-MAX_DAYS:]:
-            share = row["ok"] / max(1, row["followed"] - row["gone"])
+        for i, row in list(enumerate(readings, 1))[-MAX_DAYS:]:
+            share = row["ok"] / max(1, expected(readings[:i]))
             level = "" if share >= 0.9 else "mid" if share >= 0.5 else "bad"
             cells += f'<i class="{level}" title="{_day(row["day"])}: {row["ok"]} of {row["followed"]} read"></i>'
         rows.append(

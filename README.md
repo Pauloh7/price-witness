@@ -51,7 +51,8 @@ read exactly as before. Two are not, both for the same known gap, and no price i
 
 A GitHub Actions run reads 904 products, saves the history as text on the
 [`data`](https://github.com/Pauloh7/price-witness/tree/data) branch and publishes the page. When a store reads less than
-80% of its products, the run ends red and opens an issue. There is no server and no paid service.
+80% of its products, the run ends red and opens an issue about it, closed by the next day that reads the store again.
+There is no server and no paid service.
 
 It respects `robots.txt`, waits at least 3 seconds between requests to a store, and identifies bot protections without getting
 around them.

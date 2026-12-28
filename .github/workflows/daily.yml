@@ -54,20 +54,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # One issue at a time: while it is open, the next bad days do not open another.
-      - name: Open an issue about the stores that were not read
-        if: ${{ failure() && steps.collect.outcome == 'failure' }}
+      # One issue per store, and one for a collection that broke. The next good day closes them.
+      - name: Open and close the issues
+        if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: A store was not read
+          OUTCOME: ${{ steps.collect.outcome }}
         run: |
-          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq length)
-          if [ "$open" -eq 0 ]; then
-            { echo "The daily collection read less than 80% of the products of a store:"; echo; echo '```'
-              tail -n 20 problems.txt; echo '```'; echo
-              echo "Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > issue.md
-            gh issue create --title "$TITLE" --body-file issue.md
-          fi
+          python scripts/store_issues.py prices.db --fail-under 80 --outcome "$OUTCOME" --output problems.txt \
+            --link "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       # A refusal here is a result, not a failure.
       - name: Radar

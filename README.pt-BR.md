@@ -82,6 +82,8 @@ price-witness page site                          # grava a página pública em s
 - [Quem respondeu: a loja ou a proteção contra robôs?](docs/protections.pt-BR.md): 15 lojas e o que voltou
 - [Um modelo de linguagem poderia substituir os leitores?](docs/llm.pt-BR.md): dois modelos pequenos em 106
   páginas reais, e onde eles erraram
+- [Um modelo de linguagem consegue consertar um leitor?](docs/repairs.pt-BR.md): 88 consertos de três modelos, e
+  quais gravaram dado errado
 
 ## Licença
 

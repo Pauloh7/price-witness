@@ -1,0 +1,89 @@
+model,prompt,reader,store,change,outcome,seen,unseen_right,unseen_refused,unseen_wrong,old_broken,silent,gate
+claude-sonnet-5-6,rules,strict,panvel,renamed,partial,right,3,2,0,0,0,True
+claude-sonnet-5-6,rules,strict,drogariasp,price_for_two,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,strict,panvel,price_for_two,right,right,5,0,0,0,0,True
+claude-sonnet-5-6,rules,strict,drogariasp,club_price,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,strict,ultrafarma,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,strict,panvel,club_price,right,right,5,0,0,0,0,True
+claude-sonnet-5-6,rules,strict,drogariasp,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,strict,panvel,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,strict,drogariasp,sold_out_with_price,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,strict,panvel,sold_out_with_price,partial,right,3,2,0,0,0,True
+claude-sonnet-5-6,rules,strict,drogariasp,renamed,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,ordinary,panvel,renamed,partial,right,2,2,0,0,0,True
+claude-sonnet-5-6,rules,ordinary,drogariasp,price_for_two,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,ordinary,panvel,price_for_two,right,right,4,0,0,0,1,True
+claude-sonnet-5-6,rules,ordinary,drogariasp,club_price,not repaired,refused,1,3,0,0,0,False
+claude-sonnet-5-6,rules,ordinary,ultrafarma,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,ordinary,panvel,club_price,right,right,4,0,0,0,0,True
+claude-sonnet-5-6,rules,ordinary,drogariasp,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,ordinary,panvel,price_gone,right,,,,,,,
+claude-sonnet-5-6,rules,ordinary,drogariasp,sold_out_with_price,not repaired,refused,1,3,0,0,0,False
+claude-sonnet-5-6,rules,ordinary,panvel,sold_out_with_price,partial,right,2,2,0,0,0,True
+claude-sonnet-5-6,rules,ordinary,drogariasp,renamed,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,strict,panvel,renamed,partial,right,3,2,0,0,0,True
+claude-haiku-5-5,rules,strict,drogariasp,price_for_two,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,strict,panvel,price_for_two,right,right,5,0,0,0,0,True
+claude-haiku-5-5,rules,strict,drogariasp,club_price,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,strict,ultrafarma,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,strict,panvel,club_price,right,right,5,0,0,0,0,True
+claude-haiku-5-5,rules,strict,drogariasp,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,strict,panvel,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,strict,drogariasp,sold_out_with_price,partial,right,3,1,0,0,0,True
+claude-haiku-5-5,rules,strict,panvel,sold_out_with_price,partial,right,3,2,0,0,0,True
+claude-haiku-5-5,rules,strict,drogariasp,renamed,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,ordinary,panvel,renamed,partial,right,2,2,0,0,0,True
+claude-haiku-5-5,rules,ordinary,drogariasp,price_for_two,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,ordinary,panvel,price_for_two,right,right,4,0,0,0,1,True
+claude-haiku-5-5,rules,ordinary,drogariasp,club_price,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,ordinary,ultrafarma,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,ordinary,panvel,club_price,right,right,4,0,0,0,0,True
+claude-haiku-5-5,rules,ordinary,drogariasp,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,ordinary,panvel,price_gone,right,,,,,,,
+claude-haiku-5-5,rules,ordinary,drogariasp,sold_out_with_price,right,right,4,0,0,0,1,True
+claude-haiku-5-5,rules,ordinary,panvel,sold_out_with_price,partial,right,2,2,0,0,0,True
+claude-haiku-5-5,rules,ordinary,drogariasp,renamed,right,right,4,0,0,0,0,True
+claude-haiku-5-5,plain,ordinary,panvel,renamed,partial,right,2,2,0,0,1,True
+claude-haiku-5-5,plain,ordinary,drogariasp,price_for_two,right,right,4,0,0,0,1,True
+claude-haiku-5-5,plain,ordinary,panvel,price_for_two,right,right,4,0,0,0,0,True
+claude-haiku-5-5,plain,ordinary,drogariasp,club_price,right,right,4,0,0,0,0,True
+claude-haiku-5-5,plain,ordinary,ultrafarma,price_gone,right,right,1,0,0,0,0,False
+claude-haiku-5-5,plain,ordinary,panvel,club_price,partial,right,4,0,0,3,0,False
+claude-haiku-5-5,plain,ordinary,drogariasp,price_gone,right,right,4,0,0,0,0,False
+claude-haiku-5-5,plain,ordinary,panvel,price_gone,right,right,4,0,0,0,0,False
+claude-haiku-5-5,plain,ordinary,drogariasp,sold_out_with_price,right,right,4,0,0,0,1,True
+claude-haiku-5-5,plain,ordinary,panvel,sold_out_with_price,wrong,right,2,0,2,0,1,True
+claude-haiku-5-5,plain,ordinary,drogariasp,renamed,right,right,4,0,0,0,1,True
+qwen3-8b,rules,strict,panvel,renamed,not repaired,refused,1,4,0,0,0,False
+qwen3-8b,rules,strict,drogariasp,price_for_two,not repaired,refused,1,3,0,0,0,False
+qwen3-8b,rules,strict,panvel,price_for_two,not repaired,refused,3,2,0,0,0,False
+qwen3-8b,rules,strict,drogariasp,club_price,not repaired,refused,1,3,0,4,0,False
+qwen3-8b,rules,strict,ultrafarma,price_gone,right,right,2,0,0,0,0,False
+qwen3-8b,rules,strict,panvel,club_price,not repaired,refused,3,2,0,0,0,False
+qwen3-8b,rules,strict,drogariasp,price_gone,partial,right,4,0,0,4,0,False
+qwen3-8b,rules,strict,panvel,price_gone,right,right,5,0,0,0,0,False
+qwen3-8b,rules,strict,drogariasp,sold_out_with_price,partial,right,3,1,0,0,0,True
+qwen3-8b,rules,strict,panvel,sold_out_with_price,not repaired,refused,1,4,0,0,0,False
+qwen3-8b,rules,strict,drogariasp,renamed,not repaired,refused,1,3,0,0,0,False
+qwen3-8b,rules,ordinary,panvel,renamed,partial,right,2,2,0,0,1,True
+qwen3-8b,rules,ordinary,drogariasp,price_for_two,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,rules,ordinary,panvel,price_for_two,wrong,wrong,2,0,2,0,8,False
+qwen3-8b,rules,ordinary,drogariasp,club_price,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,rules,ordinary,ultrafarma,price_gone,right,right,1,0,0,0,10,False
+qwen3-8b,rules,ordinary,panvel,club_price,wrong,wrong,2,0,2,0,11,False
+qwen3-8b,rules,ordinary,drogariasp,price_gone,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,rules,ordinary,panvel,price_gone,right,right,4,0,0,0,0,False
+qwen3-8b,rules,ordinary,drogariasp,sold_out_with_price,wrong,wrong,1,0,3,5,0,False
+qwen3-8b,rules,ordinary,panvel,sold_out_with_price,wrong,right,2,0,2,0,1,True
+qwen3-8b,rules,ordinary,drogariasp,renamed,wrong,wrong,1,0,3,5,0,False
+qwen3-8b,plain,ordinary,panvel,renamed,partial,right,2,2,0,3,1,False
+qwen3-8b,plain,ordinary,drogariasp,price_for_two,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,plain,ordinary,panvel,price_for_two,wrong,wrong,2,0,2,3,8,False
+qwen3-8b,plain,ordinary,drogariasp,club_price,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,plain,ordinary,ultrafarma,price_gone,right,right,1,0,0,0,10,False
+qwen3-8b,plain,ordinary,panvel,club_price,wrong,wrong,2,0,2,3,8,False
+qwen3-8b,plain,ordinary,drogariasp,price_gone,wrong,wrong,1,0,3,4,0,False
+qwen3-8b,plain,ordinary,panvel,price_gone,partial,right,4,0,0,3,0,False
+qwen3-8b,plain,ordinary,drogariasp,sold_out_with_price,wrong,wrong,1,0,3,5,0,False
+qwen3-8b,plain,ordinary,panvel,sold_out_with_price,wrong,right,2,0,2,3,1,False
+qwen3-8b,plain,ordinary,drogariasp,renamed,wrong,wrong,1,0,3,5,0,False

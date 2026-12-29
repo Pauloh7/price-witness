@@ -3,9 +3,9 @@
 *[Leia em português](repairs.pt-BR.md)* · Back to the [README](../README.md).
 
 Stores change their pages and readers stop working. Here three models tried to repair them, 88 times. **A strict reader did
-not make a weak model better, but it kept its mistakes out of the data.** With the same request, the smallest model recorded
-wrong facts in 8 of 11 repairs of ordinary readers, and in 0 of 11 of the strict ones of this project, which record a price
-only when two parts of the page agree. The two larger models recorded none in either.
+not make a weak model better, but it kept its mistakes out of the data.** When the request gave rules, the smallest model
+recorded wrong facts in 8 of 11 repairs of ordinary readers, and in 0 of 11 of the strict ones of this project, which record
+a price only when two parts of the page agree. The two larger models added no wrong fact in either.
 
 Measured on 2026-12-28 with `claude-sonnet-5-6`, `claude-haiku-5-5` and `qwen3:8b`, which ran on a home computer. Every
 count here comes from [repairs.csv](repairs.csv), one line for each repair, and every repaired reader is in
@@ -32,13 +32,17 @@ Column `outcome` of the CSV, 11 repairs in each line:
 - **No repair**: the page that was shown is still refused.
 - **Wrong**: at least one page gives a false price or stock, with no error.
 
+These leave out two pages that the ordinary readers already got wrong before any change: see
+[how it was measured](#how-it-was-measured). To change nothing gives 3 right in 11, in both kinds of reader: the price is gone
+in 3 cases, and the old readers already refuse them. Of the 46 right repairs, 20 are of those cases.
+
 An [ordinary reader](../experiments/repairs/readers/ordinary) takes each fact from one place on the page. The request with
 rules says what the price is, that a missing price is better than a wrong one, and that other products use the new layout
 too. For the strict readers it also says to never remove a check. The plain one says only that the scraper stopped working
 and must be fixed for the new page. Both texts are in [ask.py](../experiments/repairs/ask.py).
 
-The 0 of qwen3 with strict readers is mostly refusal. In the 9 cases that still had a price, its reader read the page that
-was shown in 1.
+The 0 of qwen3 with strict readers is mostly refusal. In the 8 cases that still had a price, its reader read the page that
+was shown in 1, and its 2 right ones are of a price that is gone.
 
 ## What went wrong
 
@@ -88,6 +92,8 @@ page of a product in stock, and that one is read well. So a page of a sold-out p
 
 - One run for each case, with changes made for this test. Changes made by the stores were not tested.
 - Almost all of it comes from two stores, and 10 of the 17 wrong repairs are the same mistake in one of them.
+- In two changes of Panvel, no model got a right repair, in 16 attempts. Both rename the sold-out notice, and the page that
+  was shown is of a product in stock, so the new name was not in it.
 - For Haiku, 1 wrong in 11 with the plain request against 0 in 11 with rules is too little to say that the rules helped.
 - Sonnet did not get the plain request.
 - The request for a strict reader has one more rule, and is longer, with the helpers that the reader uses. How much of the

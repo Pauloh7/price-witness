@@ -3,9 +3,9 @@
 *[Read in English](repairs.md)* · Voltar ao [README](../README.pt-BR.md).
 
 As lojas mudam as páginas e os leitores param. Aqui, três modelos tentaram consertá-los, 88 vezes. **O leitor rigoroso não
-deixou o modelo fraco melhor, mas manteve os erros dele fora dos dados.** Com o mesmo pedido, o menor modelo gravou dado
-errado em 8 de 11 consertos de leitores comuns, e em 0 de 11 dos rigorosos deste projeto, que só gravam um preço quando duas
-partes da página concordam. Os dois modelos maiores não gravaram nenhum, em nenhum dos dois.
+deixou o modelo fraco melhor, mas manteve os erros dele fora dos dados.** Quando o pedido trazia regras, o menor modelo gravou
+dado errado em 8 de 11 consertos de leitores comuns, e em 0 de 11 dos rigorosos deste projeto, que só gravam um preço quando duas
+partes da página concordam. Os dois modelos maiores não acrescentaram nenhum dado errado, em nenhum dos dois.
 
 Medido em 28/12/2026 com `claude-sonnet-5-6`, `claude-haiku-5-5` e `qwen3:8b`, que rodou em um computador doméstico. Toda
 contagem daqui vem de [repairs.csv](repairs.csv), uma linha por conserto, e todo leitor consertado está em
@@ -32,13 +32,17 @@ Coluna `outcome` do CSV, 11 consertos em cada linha:
 - **Sem conserto**: a página mostrada continua recusada.
 - **Errado**: pelo menos uma página dá preço ou estoque falso, sem nenhum erro.
 
+Ficam de fora duas páginas que os leitores comuns já liam errado antes de qualquer mudança: veja
+[como foi medido](#como-foi-medido). Não mudar nada já dá 3 certos em 11, nos dois tipos de leitor: em 3 casos o preço some, e
+os leitores antigos já os recusam. Dos 46 consertos certos, 20 são desses casos.
+
 Um [leitor comum](../experiments/repairs/readers/ordinary) tira cada dado de um único lugar da página. O pedido com regras diz
 o que é o preço, que preço faltando é melhor do que preço errado, e que outros produtos também usam o layout novo. Para os
 leitores rigorosos, diz ainda para nunca remover uma checagem. O simples só diz que o raspador parou e precisa ser consertado
 para a página nova. Os dois textos estão em [ask.py](../experiments/repairs/ask.py).
 
-O 0 do qwen3 com leitores rigorosos é quase todo recusa. Nos 9 casos em que ainda havia preço, o leitor dele leu a página
-mostrada em 1.
+O 0 do qwen3 com leitores rigorosos é quase todo recusa. Nos 8 casos em que ainda havia preço, o leitor dele leu a página
+mostrada em 1, e os 2 certos dele são de preço que some.
 
 ## O que deu errado
 
@@ -88,6 +92,8 @@ disponível, e essa é bem lida. Então é preciso ter também uma página de pr
 
 - Uma rodada por caso, com mudanças feitas para este teste. Mudanças feitas pelas lojas não foram testadas.
 - Quase tudo vem de duas lojas, e 10 dos 17 consertos errados são o mesmo erro em uma delas.
+- Em duas mudanças da Panvel, nenhum modelo fez um conserto certo, em 16 tentativas. As duas trocam o nome do aviso de
+  esgotado, e a página mostrada é de um produto disponível, então o nome novo não estava nela.
 - No Haiku, 1 errado em 11 com o pedido simples contra 0 em 11 com regras é pouco para dizer que as regras ajudaram.
 - O Sonnet não recebeu o pedido simples.
 - O pedido para um leitor rigoroso tem uma regra a mais e é mais longo, com as funções que o leitor usa. Quanto da diferença

@@ -79,6 +79,7 @@ price-witness page site                          # write the public page to site
 - [What each store showed](docs/stores.md): results store by store, stores left out, and limits
 - [Who answered: the store or its bot protection?](docs/protections.md): 15 stores and what came back
 - [Could a language model replace the readers?](docs/llm.md): two small models on 106 real pages, and what they got wrong
+- [Can a language model repair a reader?](docs/repairs.md): 88 repairs by three models, and which ones recorded wrong data
 
 ## License
 
